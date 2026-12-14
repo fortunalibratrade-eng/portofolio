@@ -1,0 +1,71 @@
+import "./gesture.js";
+import * as THREE from 'three';
+import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
+import {applyPreset, ripples, lamps, flies, FF, ffBase} from './environment.js';
+import {seed, cage, aura, targets, roots} from './treeBuilder.js';
+import {project} from './labels.js';
+import {state, reg, subGroup, isDir, onCore, openBranch, enterFolder, goBack} from './nav.js';
+import {openFile, step, crumbs, fromHash, dr} from './ui.js';
+import {$} from './util.js';
+
+/* ====================== INPUT ====================== */
+const ray=new THREE.Raycaster(),nd=new THREE.Vector2();let down={x:0,y:0};
+stageEl.addEventListener("pointerdown",e=>down={x:e.clientX,y:e.clientY});
+stageEl.addEventListener("pointerup",e=>{
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
+  nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nd,camera);
+  const h=ray.intersectObjects(targets,false)[0];if(!h)return;const u=h.object.userData;
+  if(u.t==="core")onCore();else if(u.t==="branch")openBranch(u.id);else if(u.t==="sub")(isDir(u.node)?enterFolder(u.node,u.pos):openFile(u.node,u.pos));
+});
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){if($("#lightbox").classList.contains("open"))$("#lightbox").classList.remove("open");else goBack()}
+  else if(dr.classList.contains("open")){if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)}
+});
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+/* ====================== LOOP ====================== */
+const clock=new THREE.Clock(),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  if(!reduce){
+    seed.rotation.y+=dt*.3;cage.rotation.y-=dt*.12;cage.rotation.x+=dt*.07;
+    const br=1+Math.sin(t*1.6)*.06;seed.scale.setScalar(br);aura.scale.setScalar(9*(1+Math.sin(t*1.6)*.08));
+    ripples.forEach(r=>{const k=(t*.1+r.ph)%1,s=1+k*2.6;r.m.scale.set(s,s,1);r.m.material.opacity=(1-k)*.22});
+    const pa=flies.geometry.attributes.position;
+    for(let i=0;i<FF;i++){pa.setXYZ(i,ffBase[i*3]+Math.sin(t*.6+i)*.9,ffBase[i*3+1]+Math.cos(t*.8+i*1.3)*.6,ffBase[i*3+2]+Math.sin(t*.5+i*.8)*.9)}pa.needsUpdate=true;
+    lamps.forEach((l,i)=>l.material.opacity=.65+Math.sin(t*3+i*2)*.08+Math.sin(t*7.3+i)*.04);
+  }
+  for(const r of roots){
+    r.p+=(r.target-r.p)*Math.min(1,dt*3.5);
+    r.mesh.geometry.setDrawRange(0,Math.floor(r.total*r.p/3)*3);
+    if(r.p>.9&&r.target>.5&&!reduce){r.pulse.visible=true;r.curve.getPointAt((t*r.speed+r.off)%1,r.pulse.position)}else r.pulse.visible=false;
+  }
+  for(const r of Object.values(reg)){const s=r.grp.scale.x+(r.ts-r.grp.scale.x)*Math.min(1,dt*6);r.grp.scale.setScalar(Math.max(.001,s));r.mesh.rotation.y+=dt*.5;r.mesh.rotation.x+=dt*.25}
+  subGroup.children.forEach(c=>{if(c.userData.t==="sub")c.scale.setScalar(1+Math.sin(t*2+c.userData.i)*.07)});
+  if(state.fly.on){const a=Math.min(1,dt*4.2);camera.position.lerp(state.fly.pos,a);controls.target.lerp(state.fly.tgt,a);
+    if(camera.position.distanceTo(state.fly.pos)<.1&&controls.target.distanceTo(state.fly.tgt)<.1)state.fly.on=false}
+  controls.update();project(dt);
+  renderer.render(scene,camera);
+}
+
+/* ====================== MULAI ====================== */
+const B=window.Boot||{set(){},done(){return Promise.resolve()},fail(){}};
+const paint=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+async function boot(){
+  try{
+    B.set(.3,"Modul 3D termuat");await paint();
+    B.set(.38,"Menyusun langit dan cahaya");await paint();
+    crumbs();
+    await applyPreset("malam",p=>B.set(.45+.25*p,"Memuat panorama 360° "+Math.round(p*100)+"%"));
+    B.set(.72,"Mengompilasi shader");await paint();
+    if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);
+    B.set(.86,"Memuat font");
+    if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]);
+    B.set(.95,"Menggambar frame pertama");frame();await paint();await paint();
+    B.set(1,"Siap");await B.done();
+    if(location.hash)fromHash();
+  }catch(err){console.error(err);B.fail("Gagal menyiapkan ruang 3D: "+(err&&err.message||err))}
+}
+boot();
+// Foto thumbnail: bila ImgBB gagal, pakai salinan lokal di memories/kkl/
+labelsEl.addEventListener("error",e=>{const t=e.target;if(t.tagName==="IMG"&&t.dataset.fb&&!t.dataset.tried){t.dataset.tried=1;t.src=t.dataset.fb}},true);

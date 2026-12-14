@@ -1,0 +1,45 @@
+# Zainal Parhan — Portofolio 3D
+
+Portofolio interaktif berbasis Three.js. Tanpa build step, siap GitHub Pages.
+
+## Struktur
+```
+index.html          kerangka, importmap Three.js, HUD, drawer, panel kamera
+css/style.css       seluruh gaya
+js/main.js          entry: input, loop render, boot
+js/data.js          SEMUA konten (PRESETS, DATA, daftar KKL) — edit di sini
+js/scene.js         renderer, kamera, kontrol, cahaya
+js/environment.js   langit shader, kolam pantul, batu, lentera, kunang-kunang, foto 360
+js/treeBuilder.js   inti cahaya + akar meruncing
+js/labels.js        label DOM yang mengikuti posisi 3D
+js/nav.js           pohon folder/file, kamera terbang, tombol kembali
+js/ui.js            kartu detail, breadcrumb, lightbox, menu kembali, hash URL
+js/audio.js         efek suara prosedural (default mati)
+js/gesture.js       kontrol tangan lewat kamera (opsional)
+js/util.js          helper kecil bersama
+assets/backgrounds_360/   malam-360.jpg, senja-360.jpg, fajar-360.jpg (opsional)
+memories/kkl/             salinan lokal foto: <nama>-<divisi>.png, contoh zainal-humas.png
+```
+
+## Menjalankan lokal
+Modul ES tidak jalan lewat `file://`. Dari folder ini:
+```
+python3 -m http.server 8000
+```
+lalu buka **http://localhost:8000** (bukan 0.0.0.0 — kamera hanya diizinkan di localhost/HTTPS)
+
+## Deploy
+Push ke `main`, lalu Settings → Pages → Deploy from a branch → `main` / root.
+
+## Menambah konten
+Di `js/data.js`. Node yang punya `children` (atau `items`) = folder, yang tidak punya = file.
+```js
+{id:"acara", code:"Folder", title:"Dokumentasi Acara", children:[
+  {id:"a1", code:"Foto", title:"Pembukaan", desc:"…", img:"memories/kkl/a1.png", tags:["KKL"]}
+]}
+```
+Foto dengan `imgLocal` otomatis dipakai bila link ImgBB gagal.
+
+## Kontrol tangan (fase 1)
+Tombol "Tangan" di pojok kanan atas. Telapak terbuka: putar dan zoom. Cubit jempol-telunjuk: klik. Kepalan 0,7 detik: kembali satu langkah.
+Memakai MediaPipe dari CDN (jsDelivr + storage.googleapis.com). Video diproses di perangkat. Perlu HTTPS atau localhost.

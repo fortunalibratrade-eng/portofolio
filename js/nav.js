@@ -1,0 +1,100 @@
+import * as THREE from 'three';
+import {DATA} from './data.js';
+import {scene, camera, controls, glow} from './scene.js';
+import {targets, roots, addRoot, safeCurve} from './treeBuilder.js';
+import {labels, makeLabel} from './labels.js';
+import {tick} from './audio.js';
+import {closeDrawer, openFile, crumbs, setHash} from './ui.js';
+import {$, V3, UP, esc} from './util.js';
+
+/* ====================== CABANG UTAMA ====================== */
+export const state={sprouted:false,path:[],file:null,fly:{on:false,pos:new V3(),tgt:new V3()}};
+export const reg={},subGroup=new THREE.Group();scene.add(subGroup);
+export const posMap=new Map(),lvlCam={tgt:new V3(),pos:new V3()};
+export const kids=n=>n.items||n.children||[],isDir=n=>!!(n.items||n.children),nTitle=n=>n.title||n.label;
+export let tint="#e8a23a";
+export const timers=[],later=(f,ms)=>timers.push(setTimeout(f,ms)),clearTimers=()=>{timers.splice(0).forEach(clearTimeout)};
+const polys=[()=>new THREE.OctahedronGeometry(.85),()=>new THREE.DodecahedronGeometry(.85),()=>new THREE.IcosahedronGeometry(.85),()=>new THREE.OctahedronGeometry(.85)];
+DATA.branches.forEach((b,bi)=>{
+  const end=new V3(...b.pos),col=new THREE.Color(b.color);
+  const c1=new V3(end.x*.28,end.y*.56+(end.y>=0?1.8:-1.8),end.z*.34),c2=new V3(end.x*.72,end.y*.88,end.z*.78);
+  const root=addRoot(scene,safeCurve([new V3(),c1,c2,end]),64,.2,.07,col,.3+bi*.02,bi*.25);root.target=0;
+  const grp=new THREE.Group();grp.position.copy(end);grp.scale.setScalar(.001);grp.visible=false;scene.add(grp);
+  const mesh=new THREE.Mesh(polys[bi](),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.7,roughness:.25,metalness:.2}));
+  mesh.userData={t:"branch",id:b.id};grp.add(mesh,glow(col,5,.5));targets.push(mesh);
+  const lab=makeLabel("lbl-branch",`<i></i><span>${esc(b.label)}</span><b>${b.items.length}</b>`,end.clone().add(new V3(0,-1.9,0)),b.color,()=>openBranch(b.id),{hidden:true,min:.75,max:1.1});
+  lab.el.style.pointerEvents="none";
+  reg[b.id]={b,grp,mesh,root,lab,ts:.001,end};
+});
+
+export function fly(tgt,pos){state.fly.tgt.copy(tgt);state.fly.pos.copy(pos);state.fly.on=true}
+controls.addEventListener("start",()=>state.fly.on=false);
+
+export function onCore(){
+  if(state.sprouted){goHome();return}
+  state.sprouted=true;tick(220,640,.07);
+  coreLabel.el.querySelector("small").style.visibility="hidden";
+  Object.values(reg).forEach((r,i)=>{r.root.target=1;later(()=>{r.grp.visible=true;r.ts=1;r.lab.target=1},300+i*100)});
+  fly(new V3(),new V3(0,5.5,34));crumbs();
+}
+
+export function clearSubs(){
+  for(let i=roots.length-1;i>=0;i--)if(roots[i].mesh.parent===subGroup)roots.splice(i,1);
+  for(let i=targets.length-1;i>=0;i--)if(targets[i].userData.t==="sub")targets.splice(i,1);
+  subGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+  subGroup.clear();
+  for(let i=labels.length-1;i>=0;i--)if(labels[i].sub){labels[i].el.remove();labels.splice(i,1)}
+}
+
+/* Tampilkan isi folder aktif (path terakhir). Folder = cabang baru, file = buka kartu. */
+export function showLevel(){
+  clearSubs();clearTimers();coreLabel.target=0;
+  const node=state.path[state.path.length-1],o=posMap.get(node).clone(),list=kids(node),n=list.length,col=new THREE.Color(tint);
+  const out=o.clone().normalize(),right=new V3().crossVectors(UP,out).normalize(),up=new V3().crossVectors(out,right).normalize();
+  const offs=[];let reach=16;
+  if(n<=4){
+    for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.68;offs.push(new V3().addScaledVector(right,Math.sin(a)*5.98).addScaledVector(up,Math.cos(a)*4.42).addScaledVector(out,1.8+(i%2)*1.1))}
+  }else{
+    const cols=n>9?5:4,rows=Math.ceil(n/cols);
+    for(let i=0;i<n;i++){const r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),x=(i%cols-(inRow-1)/2)*7.2,y=((rows-1)/2-r)*4.6+1;
+      offs.push(new V3().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(out,3.2+Math.abs(x)*.06))}
+    reach=16+cols*3.4+rows*1.4;
+  }
+  reach*=Math.max(1,1.15/camera.aspect);
+  const pts=offs.map(f=>o.clone().add(f)),lift=Math.max(0,-7.8-Math.min(...pts.map(p=>p.y)));pts.forEach(p=>p.y+=lift);
+  list.forEach((it,i)=>{
+    const sp=pts[i],dir=isDir(it);posMap.set(it,sp);
+    addRoot(subGroup,safeCurve([o,o.clone().lerp(sp,.5).addScaledVector(up,.85),sp]),40,.1,.035,col,.4,i*.17);
+    const m=new THREE.Mesh(dir?new THREE.BoxGeometry(.72,.72,.72):new THREE.SphereGeometry(.4,20,16),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:dir?.6:.95,roughness:.3}));
+    m.position.copy(sp);m.userData={t:"sub",node:it,pos:sp,i};subGroup.add(m);targets.push(m);
+    const g=glow(col,dir?3.4:2.4,.55);g.position.copy(sp);subGroup.add(g);
+    const thumb=it.img?`<img src="${esc(it.img)}" data-fb="${esc(it.imgLocal||"")}" alt="" loading="lazy" referrerpolicy="no-referrer">`:"";
+    const meta=dir?`folder · ${kids(it).length} isi`:esc(it.code||"");
+    const lab=makeLabel("lbl-leaf"+(dir?" dir":"")+(it.img?" pic":""),`${thumb}<div><small>${meta}</small>${esc(nTitle(it))}</div>`,sp.clone().add(new V3(0,-1.2,0)),tint,()=>dir?enterFolder(it,sp):openFile(it,sp),{hidden:true,sub:true,min:.78,max:1.08});
+    lab.el.dataset.k=it.id;later(()=>lab.target=1,150+i*45);
+  });
+  const cp=o.clone().addScaledVector(out,reach).addScaledVector(up,2.4);cp.y=Math.max(-3.5,cp.y);
+  lvlCam.tgt.copy(o);lvlCam.pos.copy(cp);fly(o,cp);
+  crumbs();setHash();
+}
+
+export function openBranch(id){
+  if(!state.sprouted)onCore();
+  const r=reg[id];if(!r)return;
+  tick(300,520,.06);closeDrawer();state.file=null;state.path=[r.b];tint=r.b.color;posMap.set(r.b,r.end);
+  Object.values(reg).forEach(x=>{x.lab.target=x===r?1:.3;x.lab.el.style.pointerEvents="auto"});
+  showLevel();
+}
+export function enterFolder(node,pos){tick(320,560,.06);closeDrawer();state.file=null;state.path.push(node);posMap.set(node,pos);showLevel()}
+export function jumpTo(i){closeDrawer();state.file=null;state.path=state.path.slice(0,i+1);showLevel()}
+export const coreLabel=makeLabel("lbl-core",`${esc(DATA.core)}<small>ketuk untuk menumbuhkan akar</small>`,new V3(0,-2.9,0),"#e8a23a",()=>onCore(),{min:.8,max:1.1});
+export function goHome(){
+  tick(300,200,.05);closeDrawer();clearSubs();clearTimers();state.path=[];state.file=null;coreLabel.target=1;
+  Object.values(reg).forEach(x=>{x.lab.target=state.sprouted?1:0});
+  fly(new V3(),new V3(0,5.5,state.sprouted?34:31));crumbs();setHash();
+}
+export function goBack(){
+  if(state.file){closeDrawer();state.file=null;fly(lvlCam.tgt,lvlCam.pos);crumbs();setHash()}
+  else if(state.path.length>1){closeDrawer();state.path.pop();showLevel()}
+  else if(state.path.length===1)goHome();
+}
