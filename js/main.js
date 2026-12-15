@@ -1,5 +1,6 @@
 import {preloadImages} from './preload.js';
 import "./gesture.js";
+import "./fullscreen.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
 import {applyPreset, ripples, lamps, flies, FF, ffBase} from './environment.js';
