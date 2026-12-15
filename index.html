@@ -26,6 +26,7 @@
     <div class="bt-pct"><b id="bt-n">0</b><i>%</i></div>
     <div class="bt-msg" id="bt-msg">Mengunduh modul 3D…</div>
     <ol class="bt-steps"><li data-t=".3">Modul</li><li data-t=".5">Langit</li><li data-t=".58">Shader</li><li data-t=".8">Foto</li><li data-t=".97">Akar</li><li data-t="1">Siap</li></ol>
+    <div id="bt-enter" class="hide"><button id="bt-go">Masuk layar penuh</button><button id="bt-skip">Masuk tanpa layar penuh</button></div>
     <div id="bt-err" class="hide"><p id="bt-err-t"></p><button id="bt-retry">Muat ulang</button></div>
   </div>
   <div class="bt-bar"><i id="bt-bar"></i></div>
@@ -40,12 +41,13 @@
     <div class="seg" id="presets" role="group" aria-label="Suasana"></div>
     <button class="btn" id="b-snd">Suara: mati</button>
     <button class="btn" id="b-hand">Tangan: mati</button>
+    <button class="btn" id="b-full">Layar penuh</button>
     <div class="backwrap"><button class="btn" id="b-back" aria-haspopup="true" aria-expanded="false" disabled>Kembali</button><div id="back-menu" class="hide" role="menu"><button id="bk-step" role="menuitem"></button><button id="bk-home" role="menuitem">Kembali ke awal (zainal parhan)</button></div></div>
   </div>
 </header>
 <footer class="foot">
   <nav class="crumbs" id="crumbs" aria-label="Posisi"></nav>
-  <div class="hint">Seret untuk memutar, scroll atau cubit untuk zoom, ketuk simpul untuk membuka</div>
+  <div class="hint">Seret untuk memutar, scroll atau cubit untuk zoom, ketuk simpul untuk membuka · F: layar penuh</div>
 </footer>
 
 <aside id="drawer" aria-live="polite" style="--c:#e8a23a">
@@ -73,6 +75,7 @@
   var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
   nm.innerHTML=nm.getAttribute("aria-label").split("").map(function(c,i){return '<span style="--i:'+i+'">'+(c===" "?"&nbsp;":c)+"</span>"}).join("");
   var T0=performance.now(),MIN=5000,REV=1300;   // MIN: durasi tampil minimum agar animasi selesai dengan layak
+  var waitGo=false,ent=$("bt-enter"),FS=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
   var target=.03,shown=0,failed=false,finished=false,armed=false,rv0=0,last=0,onEnd=null,EXPECT=14,seen={},W=0,H=0,ox=0,oy=0,u=1,P=[],MQ=[],curMsg="";
   var BR=[{a:-150,L:170,c:"143,184,207",n:"who i am ?",s:.3,e:.5},{a:-30,L:190,c:"185,163,201",n:"why me ?",s:.5,e:.58},{a:150,L:180,c:"232,162,58",n:"memories",s:.58,e:.8},{a:30,L:185,c:"143,199,154",n:"projects ?",s:.82,e:.97}];
   function geo(){BR.forEach(function(b,i){
@@ -98,7 +101,7 @@
     steps.forEach(function(li){li.classList.toggle("on",s>=parseFloat(li.getAttribute("data-t"))-.004)});
     while(MQ.length&&MQ[0].p<=s+.004)curMsg=MQ.shift().m;
     if(!failed&&msg.textContent!==curMsg)msg.textContent=curMsg;
-    if(finished&&s>=.999&&!armed){armed=true;setTimeout(function(){rv0=performance.now()},300)}
+    if(finished&&s>=.999&&!armed){armed=true;showEnter()}
     if(rv0){
       bl=Math.min(1,(performance.now()-rv0)/REV);var e=1-Math.pow(1-bl,3),R=-160+e*(Math.hypot(W,H)*.64+160);
       var mk="radial-gradient(circle at "+ox+"px "+oy+"px,transparent "+Math.max(0,R)+"px,#000 "+Math.max(0,R+170)+"px)";
@@ -142,6 +145,15 @@
     });
     cx.globalAlpha=1;
   }
+  // Fullscreen hanya boleh dimulai dari gestur pengguna, jadi masuknya lewat satu ketukan di akhir loading.
+  function showEnter(){ent.classList.remove("hide");if(!FS){$("bt-skip").classList.add("hide");$("bt-go").textContent="Masuk"}curMsg="Semua siap. Ketuk untuk masuk.";waitGo=true}
+  function go(fs){
+    if(!waitGo)return;waitGo=false;ent.classList.add("hide");
+    if(fs&&FS){try{var r=document.documentElement,p=(r.requestFullscreen||r.webkitRequestFullscreen).call(r,{navigationUI:"hide"});if(p&&p.catch)p.catch(function(){})}catch(e){}}
+    setTimeout(function(){rv0=performance.now()},fs&&FS?350:100);
+  }
+  $("bt-go").onclick=function(){go(true)};$("bt-skip").onclick=function(){go(false)};
+  addEventListener("keydown",function(e){if(waitGo&&(e.key==="Enter"||e.key===" ")){e.preventDefault();go(true)}});
   function fail(m){
     if(finished&&shown>=1)return;
     failed=true;boot.classList.add("err");msg.textContent="";
