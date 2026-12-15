@@ -18,7 +18,7 @@ export function project(dt){
     L.alpha+=(L.target-L.alpha)*Math.min(1,dt*7);
     pv.copy(L.world);const d=camera.position.distanceTo(pv);pv.project(camera);
     const vis=pv.z<1&&Math.abs(pv.x)<1.2&&Math.abs(pv.y)<1.2;
-    const fade=THREE.MathUtils.clamp(1-(d-48)/18,0,1);
+    const fade=THREE.MathUtils.clamp(1-(d-95)/35,0,1);
     const o=vis?+(L.alpha*fade).toFixed(2):0;
     if(o!==L.shown){L.shown=o;L.el.style.opacity=o;L.el.style.visibility=o<.02?"hidden":"visible";}
     if(!vis)continue;
