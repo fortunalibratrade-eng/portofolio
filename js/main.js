@@ -1,3 +1,4 @@
+import {preloadImages} from './preload.js';
 import "./gesture.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
@@ -41,9 +42,15 @@ function frame(){
     if(r.p>.9&&r.target>.5&&!reduce){r.pulse.visible=true;r.curve.getPointAt((t*r.speed+r.off)%1,r.pulse.position)}else r.pulse.visible=false;
   }
   for(const r of Object.values(reg)){const s=r.grp.scale.x+(r.ts-r.grp.scale.x)*Math.min(1,dt*6);r.grp.scale.setScalar(Math.max(.001,s));r.mesh.rotation.y+=dt*.5;r.mesh.rotation.x+=dt*.25}
-  subGroup.children.forEach(c=>{if(c.userData.t==="sub")c.scale.setScalar(1+Math.sin(t*2+c.userData.i)*.07)});
-  if(state.fly.on){const a=Math.min(1,dt*4.2);camera.position.lerp(state.fly.pos,a);controls.target.lerp(state.fly.tgt,a);
-    if(camera.position.distanceTo(state.fly.pos)<.1&&controls.target.distanceTo(state.fly.tgt)<.1)state.fly.on=false}
+  const pn=performance.now()/1000;
+  subGroup.children.forEach(c=>{const u=c.userData;if(u.born===undefined)return;
+    const k=Math.min(1,Math.max(0,(pn-u.born)/.65)),e=1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2);
+    if(u.t==="sub")c.scale.setScalar(Math.max(.001,e)*(1+Math.sin(t*2+u.i)*.05*k));else if(u.t==="glow")c.scale.setScalar(Math.max(.001,u.base*e))});
+  if(state.fly.on){ // tween berbasis waktu: ease in-out + busur kecil agar terasa sinematik
+    const f=state.fly,u=Math.min(1,(performance.now()/1000-f.t0)/f.dur),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+    camera.position.lerpVectors(f.sp,f.pos,e);camera.position.y+=Math.sin(Math.PI*e)*f.arc;
+    controls.target.lerpVectors(f.st,f.tgt,e);if(u>=1)f.on=false;
+  }
   controls.update();project(dt);
   renderer.render(scene,camera);
 }
@@ -54,14 +61,19 @@ const paint=()=>new Promise(r=>requestAnimationFrame(()=>r()));
 async function boot(){
   try{
     B.set(.3,"Modul 3D termuat");await paint();
-    B.set(.38,"Menyusun langit dan cahaya");await paint();
+    B.set(.36,"Menyusun langit dan cahaya");await paint();
     crumbs();
-    await applyPreset("malam",p=>B.set(.45+.25*p,"Memuat panorama 360° "+Math.round(p*100)+"%"));
-    B.set(.72,"Mengompilasi shader");await paint();
+    await applyPreset("malam",p=>B.set(.38+.12*p,"Memuat panorama 360° "+Math.round(p*100)+"%"));
+    B.set(.5,"Menyiapkan shader");await paint();
+    // tampilkan sementara objek tersembunyi agar shader-nya ikut terkompilasi (mencegah patah saat klik pertama)
+    const hid=Object.values(reg).map(r=>[r.grp,r.grp.visible]);hid.forEach(([g])=>g.visible=true);
     if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);
-    B.set(.86,"Memuat font");
-    if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]);
-    B.set(.95,"Menggambar frame pertama");frame();await paint();await paint();
+    hid.forEach(([g,v])=>g.visible=v);
+    B.set(.62,"Memuat foto");
+    await preloadImages((f,n,t)=>B.set(.62+.26*f,`Memuat foto (${n}/${t})`));
+    B.set(.9,"Memuat font");
+    if(document.fonts&&document.fonts.load)await Promise.race([Promise.all(["600 24px Fraunces","400 15px Figtree","600 15px Figtree"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3500))]);
+    B.set(.95,"Menggambar frame pertama");frame();await paint();await paint();await paint();
     B.set(1,"Siap");await B.done();
     if(location.hash)fromHash();
   }catch(err){console.error(err);B.fail("Gagal menyiapkan ruang 3D: "+(err&&err.message||err))}

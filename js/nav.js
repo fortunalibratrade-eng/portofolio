@@ -8,7 +8,7 @@ import {closeDrawer, openFile, crumbs, setHash} from './ui.js';
 import {$, V3, UP, esc} from './util.js';
 
 /* ====================== CABANG UTAMA ====================== */
-export const state={sprouted:false,path:[],file:null,fly:{on:false,pos:new V3(),tgt:new V3()}};
+export const state={sprouted:false,path:[],file:null,fly:{on:false,pos:new V3(),tgt:new V3(),sp:new V3(),st:new V3(),t0:0,dur:1,arc:0}};
 export const reg={},subGroup=new THREE.Group();scene.add(subGroup);
 export const posMap=new Map(),lvlCam={tgt:new V3(),pos:new V3()};
 export const kids=n=>n.items||n.children||[],isDir=n=>!!(n.items||n.children),nTitle=n=>n.title||n.label;
@@ -27,7 +27,8 @@ DATA.branches.forEach((b,bi)=>{
   reg[b.id]={b,grp,mesh,root,lab,ts:.001,end};
 });
 
-export function fly(tgt,pos){state.fly.tgt.copy(tgt);state.fly.pos.copy(pos);state.fly.on=true}
+export function fly(tgt,pos){const f=state.fly;f.sp.copy(camera.position);f.st.copy(controls.target);f.tgt.copy(tgt);f.pos.copy(pos);
+  const d=f.sp.distanceTo(pos);f.t0=performance.now()/1000;f.dur=Math.min(2.1,Math.max(1,d/24));f.arc=Math.min(5,d*.08);f.on=true}
 controls.addEventListener("start",()=>state.fly.on=false);
 
 export function onCore(){
@@ -62,19 +63,29 @@ export function showLevel(){
   }
   reach*=Math.max(1,1.15/camera.aspect);
   const pts=offs.map(f=>o.clone().add(f)),lift=Math.max(0,-7.8-Math.min(...pts.map(p=>p.y)));pts.forEach(p=>p.y+=lift);
+  state.path.slice(1).forEach((hn,hi)=>{
+    const a=posMap.get(state.path[hi]),b=posMap.get(hn),last=hi===state.path.length-2;
+    const ao=a.clone().normalize(),ar=new V3().crossVectors(UP,ao).normalize(),au=new V3().crossVectors(ao,ar).normalize();
+    addRoot(subGroup,safeCurve([a,a.clone().lerp(b,.5).addScaledVector(au,.85),b]),28,.1,.05,col,.4,hi*.2,1);
+    const hm=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.8,roughness:.3}));
+    hm.position.copy(b);hm.userData={t:"hub"};subGroup.add(hm);
+    const hg=glow(col,4.4,.6);hg.position.copy(b);subGroup.add(hg);
+    if(!last)makeLabel("lbl-leaf dir",`<div><small>folder</small>${esc(nTitle(hn))}</div>`,b.clone().add(new V3(0,-1.3,0)),tint,()=>jumpTo(hi+1),{sub:true,min:.78,max:1.05});
+  });
   list.forEach((it,i)=>{
-    const sp=pts[i],dir=isDir(it);posMap.set(it,sp);
-    addRoot(subGroup,safeCurve([o,o.clone().lerp(sp,.5).addScaledVector(up,.85),sp]),40,.1,.035,col,.4,i*.17);
+    const sp=pts[i],dir=isDir(it),born=performance.now()/1000+.3+i*.05;posMap.set(it,sp);
+    addRoot(subGroup,safeCurve([o,o.clone().lerp(sp,.5).addScaledVector(up,.85),sp]),28,.1,.035,col,.4,i*.17);
     const m=new THREE.Mesh(dir?new THREE.BoxGeometry(.72,.72,.72):new THREE.SphereGeometry(.4,20,16),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:dir?.6:.95,roughness:.3}));
-    m.position.copy(sp);m.userData={t:"sub",node:it,pos:sp,i};subGroup.add(m);targets.push(m);
-    const g=glow(col,dir?3.4:2.4,.55);g.position.copy(sp);subGroup.add(g);
+    m.position.copy(sp);m.userData={t:"sub",node:it,pos:sp,i,born};m.scale.setScalar(.001);subGroup.add(m);targets.push(m);
+    const g=glow(col,dir?3.4:2.4,.55);g.position.copy(sp);g.userData={t:"glow",born,base:dir?3.4:2.4};g.scale.setScalar(.001);subGroup.add(g);
     const thumb=it.img?`<img src="${esc(it.img)}" data-fb="${esc(it.imgLocal||"")}" alt="" loading="lazy" referrerpolicy="no-referrer">`:"";
     const meta=dir?`folder · ${kids(it).length} isi`:esc(it.code||"");
     const lab=makeLabel("lbl-leaf"+(dir?" dir":"")+(it.img?" pic":""),`${thumb}<div><small>${meta}</small>${esc(nTitle(it))}</div>`,sp.clone().add(new V3(0,-1.2,0)),tint,()=>dir?enterFolder(it,sp):openFile(it,sp),{hidden:true,sub:true,min:.78,max:1.08});
     lab.el.dataset.k=it.id;later(()=>lab.target=1,150+i*45);
   });
-  const cp=o.clone().addScaledVector(out,reach).addScaledVector(up,2.4);cp.y=Math.max(-3.5,cp.y);
-  lvlCam.tgt.copy(o);lvlCam.pos.copy(cp);fly(o,cp);
+  const cen=pts.reduce((a,p)=>a.add(p),new V3()).multiplyScalar(1/Math.max(1,n));
+  const cp=cen.clone().addScaledVector(out,reach).addScaledVector(up,1.5);cp.y=Math.max(-6,cp.y);
+  lvlCam.tgt.copy(cen);lvlCam.pos.copy(cp);fly(cen,cp);
   crumbs();setHash();
 }
 
