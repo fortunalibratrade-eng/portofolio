@@ -5,7 +5,7 @@ import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
 import {applyPreset, ripples, lamps, flies, FF, ffBase} from './environment.js';
 import {seed, cage, aura, targets, roots} from './treeBuilder.js';
 import {project} from './labels.js';
-import {state, reg, subGroup, isDir, onCore, openBranch, enterFolder, goBack} from './nav.js';
+import {state, reg, subGroup, posMap, isDir, onCore, openBranch, enterFolder, goBack, resetAll} from './nav.js';
 import {openFile, step, crumbs, fromHash, dr} from './ui.js';
 import {$} from './util.js';
 
@@ -58,6 +58,22 @@ function frame(){
 /* ====================== MULAI ====================== */
 const B=window.Boot||{set(){},done(){return Promise.resolve()},fail(){}};
 const paint=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// Pemanasan nyata: jalankan semua tampilan (akar, tiap cabang, folder foto) di balik layar loading,
+// supaya buffer GPU, shader, dan decode foto sudah siap saat pengunjung mulai berinteraksi.
+async function warmUp(){
+  const h0=location.hash;
+  B.set(.82,"Menumbuhkan akar uji coba");onCore();await wait(550);
+  const ids=Object.keys(reg);
+  for(let i=0;i<ids.length;i++){
+    const id=ids[i];B.set(.85+i*.03,"Menghangatkan cabang "+reg[id].b.label);
+    openBranch(id);await wait(450);
+    const d=reg[id].b.items.find(isDir);
+    if(d){enterFolder(d,posMap.get(d));await wait(750)}
+  }
+  B.set(.97,"Merapikan ruang");resetAll();
+  history.replaceState(null,"",location.pathname+location.search+h0);await paint();
+}
 async function boot(){
   try{
     B.set(.3,"Modul 3D termuat");await paint();
@@ -65,15 +81,15 @@ async function boot(){
     crumbs();
     await applyPreset("malam",p=>B.set(.38+.12*p,"Memuat panorama 360° "+Math.round(p*100)+"%"));
     B.set(.5,"Menyiapkan shader");await paint();
-    // tampilkan sementara objek tersembunyi agar shader-nya ikut terkompilasi (mencegah patah saat klik pertama)
     const hid=Object.values(reg).map(r=>[r.grp,r.grp.visible]);hid.forEach(([g])=>g.visible=true);
     if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);
     hid.forEach(([g,v])=>g.visible=v);
-    B.set(.62,"Memuat foto");
-    await preloadImages((f,n,t)=>B.set(.62+.26*f,`Memuat foto (${n}/${t})`));
-    B.set(.9,"Memuat font");
+    B.set(.58,"Memuat foto");
+    await preloadImages((f,n,t)=>B.set(.58+.22*f,`Memuat foto (${n}/${t})`));
+    B.set(.8,"Memuat font");
     if(document.fonts&&document.fonts.load)await Promise.race([Promise.all(["600 24px Fraunces","400 15px Figtree","600 15px Figtree"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3500))]);
-    B.set(.95,"Menggambar frame pertama");frame();await paint();await paint();await paint();
+    frame();await warmUp();
+    B.set(.98,"Menggambar frame pertama");await paint();await paint();await paint();
     B.set(1,"Siap");await B.done();
     if(location.hash)fromHash();
   }catch(err){console.error(err);B.fail("Gagal menyiapkan ruang 3D: "+(err&&err.message||err))}
