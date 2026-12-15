@@ -66,6 +66,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .bt-steps li.on{color:var(--text)}.bt-steps li.on:before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 8px var(--amber)}
 .bt-bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.06)}
 .bt-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,transparent,var(--amber));box-shadow:0 0 14px var(--amber)}
+#bt-enter{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:10px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+#bt-go{padding:11px 26px;border-radius:99px;background:var(--amber);color:#1a1205;font-weight:600;animation:glowp 2s ease-in-out infinite}
+#bt-go:hover{filter:brightness(1.1)}
+#bt-skip{font-size:.8rem;color:var(--dim);text-decoration:underline;text-underline-offset:3px}#bt-skip:hover{color:var(--text)}
+@keyframes glowp{0%,100%{box-shadow:0 0 0 0 rgba(232,162,58,.55)}50%{box-shadow:0 0 0 12px rgba(232,162,58,0)}}
 #bt-err{margin-top:16px;font-size:.86rem;color:#e8c9a0}
 #bt-err button{margin-top:10px;padding:7px 16px;border:1px solid var(--amber);border-radius:99px;color:var(--amber)}
 #boot.err .bt-bar i{background:#c0553a;box-shadow:0 0 14px #c0553a}
