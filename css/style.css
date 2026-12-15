@@ -60,7 +60,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .bt-pct{margin-top:12px;font:500 .9rem Figtree,sans-serif;font-variant-numeric:tabular-nums}
 .bt-pct b{font:400 3.4rem/1 Fraunces,serif;color:var(--text)}.bt-pct i{font-style:normal;color:var(--amber);margin-left:4px}
 .bt-msg{min-height:1.4em;margin-top:8px;font-size:.84rem;color:var(--dim)}
-.bt-steps{list-style:none;display:flex;justify-content:center;gap:clamp(10px,3vw,22px);margin-top:18px;font-size:.72rem;color:#5d6068}
+.bt-steps{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,3vw,22px);margin-top:18px;font-size:.72rem;color:#5d6068}
 .bt-steps li{display:flex;align-items:center;gap:6px;transition:color .4s}
 .bt-steps li:before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid currentColor;transition:all .4s}
 .bt-steps li.on{color:var(--text)}.bt-steps li.on:before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 8px var(--amber)}
@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #boot.err .bt-bar i{background:#c0553a;box-shadow:0 0 14px #c0553a}
 #fallback{position:fixed;inset:0;z-index:60;background:var(--ink);overflow:auto;padding:40px 22px;display:none}
 #fallback h1{font:600 2rem Fraunces,serif;margin-bottom:6px}#fallback a{color:var(--amber)}#fallback li{margin:8px 0}
-@media(max-width:720px){.hud{flex-direction:column}.tools{justify-content:flex-start}
+@media(max-width:720px){.lbl-leaf{max-width:150px;font-size:.78rem}.lbl-leaf.pic{max-width:150px}.lbl-leaf.pic img{width:30px;height:38px}.hud{flex-direction:column}.tools{justify-content:flex-start}
 #drawer{right:10px;left:10px;width:auto;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));max-height:58dvh;transform:translateY(24px)}#drawer.open{transform:none}.hint{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bt-name span{opacity:1!important;transform:none!important;filter:none!important}}
 

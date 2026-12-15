@@ -25,7 +25,7 @@
     <h1 class="bt-name" aria-label="Zainal Parhan"></h1>
     <div class="bt-pct"><b id="bt-n">0</b><i>%</i></div>
     <div class="bt-msg" id="bt-msg">Mengunduh modul 3D…</div>
-    <ol class="bt-steps"><li data-t=".3">Modul</li><li data-t=".5">Langit</li><li data-t=".62">Shader</li><li data-t=".88">Foto</li><li data-t="1">Siap</li></ol>
+    <ol class="bt-steps"><li data-t=".3">Modul</li><li data-t=".5">Langit</li><li data-t=".58">Shader</li><li data-t=".8">Foto</li><li data-t=".97">Akar</li><li data-t="1">Siap</li></ol>
     <div id="bt-err" class="hide"><p id="bt-err-t"></p><button id="bt-retry">Muat ulang</button></div>
   </div>
   <div class="bt-bar"><i id="bt-bar"></i></div>
@@ -65,55 +65,81 @@
 
 <script type="module" src="js/main.js" id="app-js"></script>
 <script>
-/* Loader nyata: progres berasal dari unduhan modul sungguhan, lalu dari tahap boot di main.js. */
+/* Loader nyata: progres berasal dari unduhan modul sungguhan, lalu dari tahap boot di main.js.
+   Animasi cabang di kanvas ikut tumbuh sesuai tahap yang benar-benar selesai. */
 (function(){
-  var $=function(i){return document.getElementById(i)},boot=$("boot"),msg=$("bt-msg"),num=$("bt-n"),bar=$("bt-bar"),cv=$("bt-cv"),nm=document.querySelector(".bt-name");
+  var $=function(i){return document.getElementById(i)},boot=$("boot"),msg=$("bt-msg"),num=$("bt-n"),bar=$("bt-bar"),cv=$("bt-cv"),nm=document.querySelector(".bt-name"),tb=document.querySelector(".bt");
   var cx=cv.getContext&&cv.getContext("2d"),steps=[].slice.call(document.querySelectorAll(".bt-steps li")),TAU=6.2832,Q=-1.5708;
   var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
   nm.innerHTML=nm.getAttribute("aria-label").split("").map(function(c,i){return '<span style="--i:'+i+'">'+(c===" "?"&nbsp;":c)+"</span>"}).join("");
-  var target=.03,shown=0,failed=false,finished=false,armed=false,rv0=0,last=0,onEnd=null,EXPECT=14,seen={},W=0,H=0,ox=0,oy=0,P=[];
-  function size(){var d=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;ox=W/2;oy=H*.4;
+  var T0=performance.now(),MIN=5000,REV=1300;   // MIN: durasi tampil minimum agar animasi selesai dengan layak
+  var target=.03,shown=0,failed=false,finished=false,armed=false,rv0=0,last=0,onEnd=null,EXPECT=14,seen={},W=0,H=0,ox=0,oy=0,u=1,P=[],MQ=[],curMsg="";
+  var BR=[{a:-150,L:170,c:"143,184,207",n:"who i am ?",s:.3,e:.5},{a:-30,L:190,c:"185,163,201",n:"why me ?",s:.5,e:.58},{a:150,L:180,c:"232,162,58",n:"memories",s:.58,e:.8},{a:30,L:185,c:"143,199,154",n:"projects ?",s:.82,e:.97}];
+  function geo(){BR.forEach(function(b,i){
+    var th=b.a*Math.PI/180,dx=Math.cos(th),dy=Math.sin(th),px=-dy,py=dx,bend=(i%2?1:-1)*26*u,L=b.L*u,r0=92*u;
+    var p0=[ox+dx*r0,oy+dy*r0],p1=[p0[0]+dx*L*.35+px*bend,p0[1]+dy*L*.35+py*bend],p2=[p0[0]+dx*L*.7-px*bend*.6,p0[1]+dy*L*.7-py*bend*.6],p3=[p0[0]+dx*L,p0[1]+dy*L];
+    b.pts=[];for(var k=0;k<=40;k++){var t=k/40,m=1-t;b.pts.push([m*m*m*p0[0]+3*m*m*t*p1[0]+3*m*t*t*p2[0]+t*t*t*p3[0],m*m*m*p0[1]+3*m*m*t*p1[1]+3*m*t*t*p2[1]+t*t*t*p3[1]])}
+    b.tw=[.42,.62,.82].map(function(t,j){var q=b.pts[Math.round(t*40)],an=th+(j%2?1:-1)*.75,l=(26+j*4)*u;return{x:q[0],y:q[1],ex:q[0]+Math.cos(an)*l,ey:q[1]+Math.sin(an)*l}});
+    b.done=b.done||0;b.left=dx<0})}
+  function size(){var d=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;ox=W/2;oy=H*.4;u=Math.max(.6,Math.min(1.15,Math.min(W/700,H/760)));geo();
     if(!cx)return;cv.width=W*d;cv.height=H*d;cv.style.width=W+"px";cv.style.height=H+"px";cx.setTransform(d,0,0,d,0,0)}
-  function seed(){var n=reduce?30:110,R=Math.hypot(W,H)*.5;P=[];for(var i=0;i<n;i++){var r=90+Math.random()*R*.9;P.push({a:Math.random()*TAU,r0:r,r:r,s:(.2+Math.random()*.5)*(Math.random()<.5?-1:1),z:.7+Math.random()*1.6,p:Math.random()*TAU,t:[]})}}
+  function seed(){var n=reduce?26:90,R=Math.hypot(W,H)*.5;P=[];for(var i=0;i<n;i++){var r=110+Math.random()*R*.85;P.push({a:Math.random()*TAU,r0:r,r:r,s:(.2+Math.random()*.5)*(Math.random()<.5?-1:1),z:.7+Math.random()*1.5,p:Math.random()*TAU,t:[]})}}
   size();seed();addEventListener("resize",size);
+  function ease(k){return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2}
   function frame(now){
     if(!boot.isConnected||boot.classList.contains("done"))return;
     requestAnimationFrame(frame);
     var dt=Math.min(.05,(now-last)/1000||.016);last=now;
-    shown+=(target-shown)*Math.min(1,dt*5);if(Math.abs(target-shown)<.002)shown=target;
+    // progres tampil tidak pernah melampaui progres nyata, dan dipacu agar tidak selesai sebelum MIN
+    var tg=Math.min(target,Math.min(1,(now-T0)/MIN));
+    shown+=(tg-shown)*Math.min(1,dt*4.2);if(Math.abs(tg-shown)<.002)shown=tg;
     var s=shown,tt=now/1000,col=failed?"192,85,58":"232,162,58",bl=0;
     num.textContent=Math.round(s*100);bar.style.width=(s*100)+"%";
     steps.forEach(function(li){li.classList.toggle("on",s>=parseFloat(li.getAttribute("data-t"))-.004)});
-    if(finished&&s>=.999&&!armed){armed=true;setTimeout(function(){rv0=performance.now()},260)}
+    while(MQ.length&&MQ[0].p<=s+.004)curMsg=MQ.shift().m;
+    if(!failed&&msg.textContent!==curMsg)msg.textContent=curMsg;
+    if(finished&&s>=.999&&!armed){armed=true;setTimeout(function(){rv0=performance.now()},300)}
     if(rv0){
-      bl=Math.min(1,(performance.now()-rv0)/1050);var e=1-Math.pow(1-bl,3),R=-140+e*(Math.hypot(W,H)*.62+140);
-      var m="radial-gradient(circle at "+ox+"px "+oy+"px,transparent "+Math.max(0,R)+"px,#000 "+Math.max(0,R+150)+"px)";
-      boot.style.webkitMaskImage=m;boot.style.maskImage=m;
-      var tb=document.querySelector(".bt");tb.style.opacity=Math.max(0,1-bl*2.4);
+      bl=Math.min(1,(performance.now()-rv0)/REV);var e=1-Math.pow(1-bl,3),R=-160+e*(Math.hypot(W,H)*.64+160);
+      var mk="radial-gradient(circle at "+ox+"px "+oy+"px,transparent "+Math.max(0,R)+"px,#000 "+Math.max(0,R+170)+"px)";
+      boot.style.webkitMaskImage=mk;boot.style.maskImage=mk;tb.style.opacity=Math.max(0,1-bl*2.4);
       if(bl>=1){boot.classList.add("done");if(onEnd)onEnd();return}
     }
     if(!cx)return;
-    cx.clearRect(0,0,W,H);cx.globalAlpha=1-bl;
-    cx.globalCompositeOperation="lighter";cx.lineCap="round";
+    var ign=Math.min(1,(now-T0)/1100),ig=1-Math.pow(1-ign,3),cA=1-bl;
+    cx.clearRect(0,0,W,H);cx.globalAlpha=cA;cx.globalCompositeOperation="lighter";cx.lineCap="round";cx.lineJoin="round";
     for(var i=0;i<P.length;i++){var p=P[i];
-      p.r+=(p.r0*(1-s*.86)+14-p.r)*Math.min(1,dt*1.8);
-      p.a+=p.s*dt*(1+s*2.2)*(90/(p.r+40));
-      var x=ox+Math.cos(p.a)*p.r*1.25,y=oy+Math.sin(p.a)*p.r*.55;
-      p.t.push(x,y);if(p.t.length>14)p.t.splice(0,2);
-      var al=.18+.5*Math.pow(Math.sin(tt*1.5+p.p),2);
-      cx.strokeStyle="rgba("+col+","+al+")";cx.lineWidth=p.z*(1+s*.6);cx.beginPath();cx.moveTo(p.t[0],p.t[1]);
-      for(var k=2;k<p.t.length;k+=2)cx.lineTo(p.t[k],p.t[k+1]);cx.stroke();
-    }
-    var R0=(20+34*s)*(1+.05*Math.sin(tt*2.4))*(1+bl*9),g=cx.createRadialGradient(ox,oy,0,ox,oy,R0*3.2);
-    g.addColorStop(0,"rgba(255,244,214,.95)");g.addColorStop(.18,"rgba("+col+",.85)");g.addColorStop(1,"rgba("+col+",0)");
-    cx.fillStyle=g;cx.beginPath();cx.arc(ox,oy,R0*3.2,0,TAU);cx.fill();
+      p.r+=(p.r0*(1-s*.88)+20-p.r)*Math.min(1,dt*1.7);p.a+=p.s*dt*(1+s*2.2)*(90/(p.r+40));
+      var x=ox+Math.cos(p.a)*p.r*1.25,y=oy+Math.sin(p.a)*p.r*.55;p.t.push(x,y);if(p.t.length>12)p.t.splice(0,2);
+      cx.strokeStyle="rgba("+col+","+(.14+.42*Math.pow(Math.sin(tt*1.5+p.p),2))+")";cx.lineWidth=p.z*u;cx.beginPath();cx.moveTo(p.t[0],p.t[1]);
+      for(var k=2;k<p.t.length;k+=2)cx.lineTo(p.t[k],p.t[k+1]);cx.stroke()}
+    var R0=(14+24*s)*u*ig*(1+.05*Math.sin(tt*2.4))*(1+bl*10),g=cx.createRadialGradient(ox,oy,0,ox,oy,R0*3.4+.1);
+    g.addColorStop(0,"rgba(255,244,214,.95)");g.addColorStop(.2,"rgba("+col+",.85)");g.addColorStop(1,"rgba("+col+",0)");
+    cx.fillStyle=g;cx.beginPath();cx.arc(ox,oy,R0*3.4+.1,0,TAU);cx.fill();
     cx.globalCompositeOperation="source-over";
-    var rr=100;cx.lineWidth=1;cx.strokeStyle="rgba(255,255,255,.07)";cx.beginPath();cx.arc(ox,oy,rr,0,TAU);cx.stroke();
-    for(var j=0;j<72;j++){var an=j/72*TAU+Q,on=j/72<s,r1=rr+9,r2=r1+(on?7:4);
-      cx.strokeStyle=on?"rgba("+col+",.9)":"rgba(255,255,255,.12)";cx.lineWidth=1.2;cx.beginPath();
+    // cincin penanda: terisi sesuai progres
+    var rr=74*u*ig;cx.lineWidth=1;cx.strokeStyle="rgba(255,255,255,.07)";cx.beginPath();cx.arc(ox,oy,rr,0,TAU);cx.stroke();
+    for(var j=0;j<60;j++){var an=j/60*TAU+Q,on=j/60<s,r1=rr+7*u,r2=r1+(on?6:3)*u;
+      cx.strokeStyle=on?"rgba("+col+",.9)":"rgba(255,255,255,.11)";cx.lineWidth=1.1;cx.beginPath();
       cx.moveTo(ox+Math.cos(an)*r1,oy+Math.sin(an)*r1);cx.lineTo(ox+Math.cos(an)*r2,oy+Math.sin(an)*r2);cx.stroke()}
-    if(s>0){cx.strokeStyle="rgb("+col+")";cx.lineWidth=2.4;cx.shadowColor="rgba("+col+",.9)";cx.shadowBlur=14;
-      cx.beginPath();cx.arc(ox,oy,rr,Q,Q+TAU*s);cx.stroke();cx.shadowBlur=0}
+    if(s>0){cx.strokeStyle="rgb("+col+")";cx.lineWidth=2.2*u;cx.shadowColor="rgba("+col+",.9)";cx.shadowBlur=12;cx.beginPath();cx.arc(ox,oy,rr,Q,Q+TAU*s);cx.stroke();cx.shadowBlur=0}
+    // cabang: tumbuh sesuai tahap nyata (warna = warna cabang di ruang 3D)
+    BR.forEach(function(b,bi){
+      var gr=Math.min(1,Math.max(0,(s-b.s)/(b.e-b.s)));if(gr>=1&&!b.done)b.done=now;if(gr<=0)return;
+      var n=Math.max(1,Math.floor(gr*40)),c=b.c;
+      cx.strokeStyle="rgba("+c+","+(.13*cA)+")";cx.lineWidth=9*u;cx.beginPath();cx.moveTo(b.pts[0][0],b.pts[0][1]);for(var q=1;q<=n;q++)cx.lineTo(b.pts[q][0],b.pts[q][1]);cx.stroke();
+      for(var q2=1;q2<=n;q2++){cx.strokeStyle="rgba("+c+","+(.92*cA)+")";cx.lineWidth=(3.4-2.1*q2/40)*u;cx.beginPath();cx.moveTo(b.pts[q2-1][0],b.pts[q2-1][1]);cx.lineTo(b.pts[q2][0],b.pts[q2][1]);cx.stroke()}
+      if(gr<1){var tp=b.pts[n];cx.fillStyle="rgba(255,255,255,"+cA+")";cx.beginPath();cx.arc(tp[0],tp[1],3.4*u,0,TAU);cx.fill();return}
+      var el=(now-b.done)/1000,lp=b.pts[40];
+      b.tw.forEach(function(tw,jj){var k3=Math.min(1,Math.max(0,(el-.14*jj)/.7));if(k3<=0)return;k3=ease(k3);
+        var ex=tw.x+(tw.ex-tw.x)*k3,ey=tw.y+(tw.ey-tw.y)*k3;cx.strokeStyle="rgba("+c+","+(.7*cA)+")";cx.lineWidth=1.4*u;cx.beginPath();cx.moveTo(tw.x,tw.y);cx.lineTo(ex,ey);cx.stroke();
+        if(k3>=1){cx.fillStyle="rgba("+c+","+cA+")";cx.beginPath();cx.arc(ex,ey,2.3*u,0,TAU);cx.fill()}});
+      var pu=1+.14*Math.sin(tt*3+bi),rp=(el%1.8)/1.8;
+      cx.fillStyle="rgba("+c+","+cA+")";cx.shadowColor="rgba("+c+",.9)";cx.shadowBlur=14;cx.beginPath();cx.arc(lp[0],lp[1],6.5*u*pu*Math.min(1,el*3),0,TAU);cx.fill();cx.shadowBlur=0;
+      cx.strokeStyle="rgba("+c+","+((1-rp)*.5*cA)+")";cx.lineWidth=1.2;cx.beginPath();cx.arc(lp[0],lp[1],(8+24*rp)*u,0,TAU);cx.stroke();
+      cx.fillStyle="rgba(236,233,226,"+(Math.min(1,el*1.6)*cA)+")";cx.font="600 "+Math.round(12.5*u)+"px Figtree,sans-serif";cx.textAlign=b.left?"right":"left";cx.textBaseline="middle";
+      cx.fillText(b.n,lp[0]+(b.left?-16:16)*u,lp[1]+(b.pts[40][1]>oy?12:-12)*u);
+    });
     cx.globalAlpha=1;
   }
   function fail(m){
@@ -122,7 +148,7 @@
     $("bt-err").classList.remove("hide");$("bt-err-t").textContent=m;
   }
   window.Boot={
-    set:function(p,m){if(failed)return;target=Math.max(target,Math.min(1,p));if(m)msg.textContent=m},
+    set:function(p,m){if(failed)return;target=Math.max(target,Math.min(1,p));if(m)MQ.push({p:Math.max(0,p-.02),m:m})},
     done:function(){return new Promise(function(res){target=1;finished=true;onEnd=res})},
     fail:fail
   };
@@ -136,7 +162,8 @@
   var sc=$("app-js");if(sc)sc.addEventListener("error",function(){fail("Modul gagal dimuat. Periksa koneksi atau pastikan situs dibuka lewat server, bukan file://.")});
   window.addEventListener("error",function(e){if(!finished)fail("Terjadi galat: "+(e.message||"tidak diketahui"))});
   window.addEventListener("unhandledrejection",function(e){if(!finished)fail("Terjadi galat: "+((e.reason&&e.reason.message)||e.reason))});
-  setTimeout(function(){if(target<.3&&!failed)msg.textContent="Koneksi lambat, masih menunggu CDN…"},12000);
+  setTimeout(function(){if(target<.3&&!failed&&!MQ.length)msg.textContent="Koneksi lambat, masih menunggu CDN…"},12000);
+  MQ.push({p:0,m:"Mengunduh modul 3D…"});
   requestAnimationFrame(frame);
 })();
 </script>

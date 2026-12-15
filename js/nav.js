@@ -23,7 +23,6 @@ DATA.branches.forEach((b,bi)=>{
   const mesh=new THREE.Mesh(polys[bi](),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.7,roughness:.25,metalness:.2}));
   mesh.userData={t:"branch",id:b.id};grp.add(mesh,glow(col,5,.5));targets.push(mesh);
   const lab=makeLabel("lbl-branch",`<i></i><span>${esc(b.label)}</span><b>${b.items.length}</b>`,end.clone().add(new V3(0,-1.9,0)),b.color,()=>openBranch(b.id),{hidden:true,min:.75,max:1.1});
-  lab.el.style.pointerEvents="none";
   reg[b.id]={b,grp,mesh,root,lab,ts:.001,end};
 });
 
@@ -51,17 +50,20 @@ export function clearSubs(){
 export function showLevel(){
   clearSubs();clearTimers();coreLabel.target=0;
   const node=state.path[state.path.length-1],o=posMap.get(node).clone(),list=kids(node),n=list.length,col=new THREE.Color(tint);
-  const out=o.clone().normalize(),right=new V3().crossVectors(UP,out).normalize(),up=new V3().crossVectors(out,right).normalize();
-  const offs=[];let reach=16;
+  const out=new V3(o.x,0,o.z);if(out.lengthSq()<.01)out.set(0,0,1);out.normalize();
+  const right=new V3().crossVectors(UP,out).normalize(),up=UP;
+  const offs=[];let reach=16,wE=0,hE=0;
   if(n<=4){
     for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.68;offs.push(new V3().addScaledVector(right,Math.sin(a)*5.98).addScaledVector(up,Math.cos(a)*4.42).addScaledVector(out,1.8+(i%2)*1.1))}
+    wE=2*5.98*Math.sin(.68*(n-1)/2)+14;hE=12.4;
   }else{
-    const cols=n>9?5:4,rows=Math.ceil(n/cols);
+    const cols=camera.aspect<.75?2:n>9?5:4,rows=Math.ceil(n/cols);
     for(let i=0;i<n;i++){const r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),x=(i%cols-(inRow-1)/2)*7.2,y=((rows-1)/2-r)*4.6+1;
       offs.push(new V3().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(out,3.2+Math.abs(x)*.06))}
-    reach=16+cols*3.4+rows*1.4;
+    wE=(cols-1)*7.2+12;hE=(rows-1)*4.6+8;
   }
-  reach*=Math.max(1,1.15/camera.aspect);
+  // jarak kamera dihitung dari ukuran gugus dan rasio layar, jadi tetap muat di ponsel maupun monitor lebar
+  const th=Math.tan(24*Math.PI/180);reach=Math.max(14,Math.max(hE/(2*th),wE/(2*th*camera.aspect))*1.1+4);
   const pts=offs.map(f=>o.clone().add(f)),lift=Math.max(0,-7.8-Math.min(...pts.map(p=>p.y)));pts.forEach(p=>p.y+=lift);
   state.path.slice(1).forEach((hn,hi)=>{
     const a=posMap.get(state.path[hi]),b=posMap.get(hn),last=hi===state.path.length-2;
@@ -84,7 +86,7 @@ export function showLevel(){
     lab.el.dataset.k=it.id;later(()=>lab.target=1,150+i*45);
   });
   const cen=pts.reduce((a,p)=>a.add(p),new V3()).multiplyScalar(1/Math.max(1,n));
-  const cp=cen.clone().addScaledVector(out,reach).addScaledVector(up,1.5);cp.y=Math.max(-6,cp.y);
+  const cp=cen.clone().addScaledVector(out,reach).addScaledVector(up,reach*.1);cp.y=Math.max(-6.5,cp.y);
   lvlCam.tgt.copy(cen);lvlCam.pos.copy(cp);fly(cen,cp);
   crumbs();setHash();
 }
@@ -108,4 +110,12 @@ export function goBack(){
   if(state.file){closeDrawer();state.file=null;fly(lvlCam.tgt,lvlCam.pos);crumbs();setHash()}
   else if(state.path.length>1){closeDrawer();state.path.pop();showLevel()}
   else if(state.path.length===1)goHome();
+}
+
+/* Dipakai setelah pemanasan di layar loading: kembalikan ke keadaan awal (hanya inti). */
+export function resetAll(){
+  closeDrawer();clearSubs();clearTimers();state.path=[];state.file=null;state.sprouted=false;
+  Object.values(reg).forEach(r=>{r.root.target=0;r.root.p=0;r.grp.visible=false;r.grp.scale.setScalar(.001);r.ts=.001;r.lab.target=0;r.lab.alpha=0});
+  coreLabel.el.querySelector("small").style.visibility="visible";coreLabel.target=1;coreLabel.alpha=1;
+  state.fly.on=false;camera.position.set(0,5.5,31);controls.target.set(0,0,0);controls.update();crumbs();setHash();
 }
