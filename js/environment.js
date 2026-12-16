@@ -55,7 +55,7 @@ export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeom
 const stoneMat=new THREE.MeshStandardMaterial({color:0x3a4250,roughness:.85});
 const lampMat=new THREE.MeshBasicMaterial({color:0xffc66b});
 export const lamps=[];
-for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.26,g=new THREE.Group();g.position.set(Math.cos(a)*14,-10,Math.sin(a)*14);
+for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/12,g=new THREE.Group();   // -15°: sumbu jembatan (-45°) tepat di antara dua lenterag.position.set(Math.cos(a)*14,-10,Math.sin(a)*14);
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.5,8),stoneMat);base.position.y=.25;
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,2,8),stoneMat);shaft.position.y=1.5;
   const box=new THREE.Mesh(new THREE.BoxGeometry(.7,.75,.7),lampMat);box.position.y=2.9;
