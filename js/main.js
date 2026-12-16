@@ -1,5 +1,7 @@
 import {preloadImages} from './preload.js';
 import "./gesture.js";
+import "./fullscreen.js";
+import {intro, prepareIntro, startIntro, updateIntro} from "./intro.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
 import {applyPreset, ripples, lamps, flies, FF, ffBase} from './environment.js';
@@ -13,6 +15,7 @@ import {$} from './util.js';
 const ray=new THREE.Raycaster(),nd=new THREE.Vector2();let down={x:0,y:0};
 stageEl.addEventListener("pointerdown",e=>down={x:e.clientX,y:e.clientY});
 stageEl.addEventListener("pointerup",e=>{
+  if(intro.active)return;
   if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
   nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nd,camera);
   const h=ray.intersectObjects(targets,false)[0];if(!h)return;const u=h.object.userData;
@@ -36,6 +39,7 @@ function frame(){
     for(let i=0;i<FF;i++){pa.setXYZ(i,ffBase[i*3]+Math.sin(t*.6+i)*.9,ffBase[i*3+1]+Math.cos(t*.8+i*1.3)*.6,ffBase[i*3+2]+Math.sin(t*.5+i*.8)*.9)}pa.needsUpdate=true;
     lamps.forEach((l,i)=>l.material.opacity=.65+Math.sin(t*3+i*2)*.08+Math.sin(t*7.3+i)*.04);
   }
+  updateIntro(dt,t);
   for(const r of roots){
     r.p+=(r.target-r.p)*Math.min(1,dt*3.5);
     r.mesh.geometry.setDrawRange(0,Math.floor(r.total*r.p/3)*3);
@@ -90,8 +94,11 @@ async function boot(){
     if(document.fonts&&document.fonts.load)await Promise.race([Promise.all(["600 24px Fraunces","400 15px Figtree","600 15px Figtree"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,3500))]);
     frame();await warmUp();
     B.set(.98,"Menggambar frame pertama");await paint();await paint();await paint();
+    // intro sinematik: dilewati bila membuka link langsung (#...), ?intro=0, atau pengguna memilih kurangi gerakan
+    const playIntro=!location.hash&&!/[?&]intro=0/.test(location.search)&&!reduce;
+    if(playIntro)prepareIntro();
     B.set(1,"Siap");await B.done();
-    if(location.hash)fromHash();
+    if(playIntro)startIntro();else if(location.hash)fromHash();
   }catch(err){console.error(err);B.fail("Gagal menyiapkan ruang 3D: "+(err&&err.message||err))}
 }
 boot();

@@ -15,6 +15,10 @@ js/labels.js        label DOM yang mengikuti posisi 3D
 js/nav.js           pohon folder/file, kamera terbang, tombol kembali
 js/ui.js            kartu detail, breadcrumb, lightbox, menu kembali, hash URL
 js/audio.js         efek suara prosedural (default mati)
+js/intro.js         timeline intro sinematik (pulau & gerbang bangkit, jembatan, runtuh)
+js/intro-assets.js  aset 3D intro: pulau karang, gerbang batu, jembatan modular
+js/debris.js        partikel reruntuhan, percikan, riak, kabut (di-pool, dibuang setelah intro)
+js/fullscreen.js    mode layar penuh
 js/gesture.js       kontrol tangan lewat kamera (opsional)
 js/util.js          helper kecil bersama
 assets/backgrounds_360/   malam-360.jpg, senja-360.jpg, fajar-360.jpg (opsional)
@@ -43,3 +47,9 @@ Foto dengan `imgLocal` otomatis dipakai bila link ImgBB gagal.
 ## Kontrol tangan (fase 1)
 Tombol "Tangan" di pojok kanan atas. Telapak terbuka: putar dan zoom. Cubit jempol-telunjuk: klik. Kepalan 0,7 detik: kembali satu langkah.
 Memakai MediaPipe dari CDN (jsDelivr + storage.googleapis.com). Video diproses di perangkat. Perlu HTTPS atau localhost.
+
+## Intro sinematik
+Alur: loading → tombol masuk layar penuh → pulau & gerbang bangkit dari air → ketuk **Masuk** → jembatan terbentang → kamera melintas → jembatan roboh → kamu tiba di platform.
+- Lewati lewat tombol **Lewati intro** di kanan bawah.
+- Otomatis dilewati bila URL memuat `#...` (link langsung), `?intro=0`, atau sistem meminta gerakan dikurangi.
+- Posisi gerbang diatur oleh `GATE_DIST` dan `DIR` di `js/intro-assets.js`.
