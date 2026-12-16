@@ -73,7 +73,9 @@ export function buildBridge(stone){
   const s0=G.clone().addScaledVector(INW,6.4),s1=DIR.clone().multiplyScalar(15);
   const len=Math.hypot(s1.x-s0.x,s1.z-s0.z),seg=len/N_SEG,yaw=Math.atan2(-INW.z,INW.x);
   const qYaw=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),yaw),qPitch=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),-Math.atan((DECK_TOP0-DECK_TOP1)/len));
-  const deckG=sbox(seg*1.03,.7,4.8),railG=sbox(seg*1.03,.9,.45),capG=sbox(seg*1.03,.18,.7),pierG=sbox(1.1,3,3.6),lampG=new THREE.BoxGeometry(.32,.45,.32);
+  const deckG=sbox(seg*1.03,.7,4.8),railG=sbox(seg*1.03,.9,.45),capG=sbox(seg*1.03,.18,.7),pierG=sbox(1.1,3,3.6);
+  const postG=sbox(.2,.9,.2),lampG=new THREE.BoxGeometry(.4,.5,.4),roofG=new THREE.BoxGeometry(.56,.12,.56);
+  const LAMP_U=[.08,.29,.5,.71,.92];   // simetris terhadap tengah jembatan, jarak merata, kiri dan kanan berpasangan
   const lampM=new THREE.MeshBasicMaterial({color:0xffc66b});
   const pt=(u,lift=0)=>new V3(s0.x+(s1.x-s0.x)*u,DECK_TOP0+(DECK_TOP1-DECK_TOP0)*u+lift,s0.z+(s1.z-s0.z)*u);
   const segs=[];
@@ -82,7 +84,15 @@ export function buildBridge(stone){
     const m=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,stone);o.position.set(x,y,z);g.add(o)};
     m(deckG,0,0,0);[-1,1].forEach(s=>{m(railG,0,.8,s*2.15);m(capG,0,1.33,s*2.15)});
     if(i%2===0)m(pierG,0,-1.85,0);
-    if(i%3===1)[-1,1].forEach(s=>{const l=new THREE.Mesh(lampG,lampM);l.position.set(0,1.75,s*2.15);g.add(l);const gl=glow(0xffb347,1.8,.7);gl.position.set(0,1.8,s*2.15);g.add(gl)});
+    LAMP_U.forEach(lu=>{
+      if(Math.floor(lu*N_SEG)!==i)return;const xo=(lu*N_SEG-i-.5)*seg;
+      [-1,1].forEach(s=>{
+        const post=new THREE.Mesh(postG,stone);post.position.set(xo,1.87,s*2.15);g.add(post);
+        const l=new THREE.Mesh(lampG,lampM);l.position.set(xo,2.57,s*2.15);g.add(l);
+        const rf=new THREE.Mesh(roofG,stone);rf.position.set(xo,2.88,s*2.15);g.add(rf);
+        const gl=glow(0xffb347,2.2,.55);gl.position.set(xo,2.57,s*2.15);g.add(gl);
+      });
+    });
     g.quaternion.copy(qYaw).multiply(qPitch);g.position.copy(home).setY(home.y-40);   // tersembunyi di bawah air sampai dimunculkan
     group.add(g);segs.push({g,home,u,shown:false});
   }
