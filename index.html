@@ -26,7 +26,7 @@
     <div class="bt-pct"><b id="bt-n">0</b><i>%</i></div>
     <div class="bt-msg" id="bt-msg">Mengunduh modul 3D…</div>
     <ol class="bt-steps"><li data-t=".3">Modul</li><li data-t=".5">Langit</li><li data-t=".58">Shader</li><li data-t=".8">Foto</li><li data-t=".97">Akar</li><li data-t="1">Siap</li></ol>
-    <div id="bt-enter" class="hide"><button id="bt-go">Masuk layar penuh</button><button id="bt-skip">Masuk tanpa layar penuh</button></div>
+    <div id="bt-enter" class="hide"><button id="bt-go">Masuk layar penuh</button><button id="bt-skip">Masuk tanpa layar penuh</button><button id="bt-snd">Suara: nyala</button><p class="bt-note">Disarankan memakai headphone</p></div>
     <div id="bt-err" class="hide"><p id="bt-err-t"></p><button id="bt-retry">Muat ulang</button></div>
   </div>
   <div class="bt-bar"><i id="bt-bar"></i></div>
@@ -42,6 +42,7 @@
     <button class="btn" id="b-snd">Suara: mati</button>
     <button class="btn" id="b-hand">Tangan: mati</button>
     <button class="btn" id="b-full">Layar penuh</button>
+    <button class="btn" id="b-help">Bantuan</button>
     <div class="backwrap"><button class="btn" id="b-back" aria-haspopup="true" aria-expanded="false" disabled>Kembali</button><div id="back-menu" class="hide" role="menu"><button id="bk-step" role="menuitem"></button><button id="bk-home" role="menuitem">Kembali ke awal (zainal parhan)</button></div></div>
   </div>
 </header>
@@ -62,7 +63,23 @@
 </aside>
 <div id="lightbox" role="dialog" aria-label="Foto"><img alt=""><div id="lb-cap"></div><button class="x" id="lb-x">Tutup</button></div>
 <div id="fallback"></div>
+<button id="intro-snd" class="hide">Suara: nyala</button>
 <button id="intro-skip" class="hide">Lewati intro ›</button>
+<div id="coach" class="hide" role="status"><span id="coach-t"></span><button id="coach-x" aria-label="Tutup petunjuk">×</button></div>
+<div id="help" class="hide" role="dialog" aria-modal="true" aria-label="Bantuan">
+  <div class="help-card">
+    <div class="dh"><h2>Cara menjelajah</h2><button class="x" id="help-x">Tutup</button></div>
+    <dl>
+      <dt>Mouse</dt><dd>Seret untuk memutar, scroll untuk zoom, klik simpul untuk membuka.</dd>
+      <dt>Layar sentuh</dt><dd>Seret satu jari untuk memutar, cubit untuk zoom, ketuk simpul untuk membuka.</dd>
+      <dt>Keyboard</dt><dd>Esc kembali satu langkah · ← → pindah item · F layar penuh · ? bantuan.</dd>
+      <dt>Simpul</dt><dd>Kubus = folder berisi cabang baru. Bola = detail atau foto. Kartu proyek punya tombol untuk membuka website-nya.</dd>
+      <dt>Kembali</dt><dd>Tombol Kembali memberi dua pilihan: satu langkah ke belakang, atau langsung ke awal.</dd>
+      <dt>Gerakan tangan</dt><dd>Nyalakan tombol Tangan, lalu: telapak terbuka = putar dan zoom, cubit jempol-telunjuk = klik, kepalan 0,7 detik = kembali. Butuh http://localhost atau HTTPS.</dd>
+      <dt>Suara</dt><dd>Tombol Suara menyalakan atau mematikan musik dan efek. Disarankan memakai headphone.</dd>
+    </dl>
+  </div>
+</div>
 <div id="intro-fade"></div>
 <div id="hand-panel" class="hide"><video id="hand-video" playsinline muted></video><div id="hand-status"></div></div>
 <div id="hand-cursor" class="hide"></div>
@@ -155,7 +172,7 @@
     setTimeout(function(){rv0=performance.now()},fs&&FS?350:100);
   }
   $("bt-go").onclick=function(){go(true)};$("bt-skip").onclick=function(){go(false)};
-  addEventListener("keydown",function(e){if(waitGo&&(e.key==="Enter"||e.key===" ")){e.preventDefault();go(true)}});
+  addEventListener("keydown",function(e){if(waitGo&&(e.key==="Enter"||e.key===" ")&&e.target.id!=="bt-snd"){e.preventDefault();go(true)}});
   function fail(m){
     if(finished&&shown>=1)return;
     failed=true;boot.classList.add("err");msg.textContent="";

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {labelsEl, camera} from './scene.js';
-import {tick} from './audio.js';
+import {sfx} from './audio.js';
 import {$, V3} from './util.js';
 
 /* ====================== LABEL DOM ====================== */
 export const labels=[];
 export function makeLabel(cls,html,world,color,onClick,opts={}){
   const el=document.createElement("button");el.className="lbl "+cls;el.style.setProperty("--c",color);el.innerHTML=html;
-  el.addEventListener("click",e=>{e.stopPropagation();onClick()});el.addEventListener("pointerenter",()=>tick(700,760,.04));
+  el.addEventListener("click",e=>{e.stopPropagation();onClick()});el.addEventListener("pointerenter",()=>sfx.hover());
   labelsEl.append(el);
   const rec={el,world,alpha:opts.hidden?0:1,target:opts.hidden?0:1,min:opts.min||.8,max:opts.max||1.12,shown:-1,sub:!!opts.sub};labels.push(rec);return rec;
 }

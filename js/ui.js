@@ -1,12 +1,12 @@
 import {DATA} from './data.js';
-import {tick} from './audio.js';
+import {sfx} from './audio.js';
 import {state, reg, posMap, kids, isDir, nTitle, tint, fly, showLevel, openBranch, jumpTo, goHome, goBack} from './nav.js';
 import {$, V3} from './util.js';
 
 /* ====================== KARTU FILE ====================== */
 export const dr=$("#drawer");
 export function openFile(it,pos){
-  tick(480,880,.06);state.file=it;crumbs();setHash();
+  sfx.open();state.file=it;crumbs();setHash();
   document.querySelectorAll(".lbl-leaf").forEach(e=>e.classList.toggle("sel",e.dataset.k===it.id));
   const d=pos.clone().normalize();fly(pos,pos.clone().addScaledVector(d,12).add(new V3(2.2,1.4,0)).setY(Math.max(-3.5,pos.y+2)));
   dr.style.setProperty("--c",tint);

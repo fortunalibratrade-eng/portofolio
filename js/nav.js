@@ -3,7 +3,7 @@ import {DATA} from './data.js';
 import {scene, camera, controls, glow} from './scene.js';
 import {targets, roots, addRoot, safeCurve} from './treeBuilder.js';
 import {labels, makeLabel} from './labels.js';
-import {tick} from './audio.js';
+import {tick, sfx} from './audio.js';
 import {closeDrawer, openFile, crumbs, setHash} from './ui.js';
 import {$, V3, UP, esc} from './util.js';
 
@@ -32,7 +32,7 @@ controls.addEventListener("start",()=>state.fly.on=false);
 
 export function onCore(){
   if(state.sprouted){goHome();return}
-  state.sprouted=true;tick(220,640,.07);
+  state.sprouted=true;sfx.sprout();
   coreLabel.el.querySelector("small").style.visibility="hidden";
   Object.values(reg).forEach((r,i)=>{r.root.target=1;later(()=>{r.grp.visible=true;r.ts=1;r.lab.target=1},300+i*100)});
   fly(new V3(),new V3(0,5.5,34));crumbs();
@@ -102,7 +102,7 @@ export function enterFolder(node,pos){tick(320,560,.06);closeDrawer();state.file
 export function jumpTo(i){closeDrawer();state.file=null;state.path=state.path.slice(0,i+1);showLevel()}
 export const coreLabel=makeLabel("lbl-core",`${esc(DATA.core)}<small>ketuk untuk menumbuhkan akar</small>`,new V3(0,-2.9,0),"#e8a23a",()=>onCore(),{min:.8,max:1.1});
 export function goHome(){
-  tick(300,200,.05);closeDrawer();clearSubs();clearTimers();state.path=[];state.file=null;coreLabel.target=1;
+  sfx.back();closeDrawer();clearSubs();clearTimers();state.path=[];state.file=null;coreLabel.target=1;
   Object.values(reg).forEach(x=>{x.lab.target=state.sprouted?1:0});
   fly(new V3(),new V3(0,5.5,state.sprouted?34:31));crumbs();setHash();
 }

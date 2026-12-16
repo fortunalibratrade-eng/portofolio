@@ -1,6 +1,7 @@
 import {preloadImages} from './preload.js';
 import "./gesture.js";
 import "./fullscreen.js";
+import {startGuide} from "./guide.js";
 import {intro, prepareIntro, startIntro, updateIntro} from "./intro.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
@@ -98,6 +99,7 @@ async function boot(){
     const playIntro=!location.hash&&!/[?&]intro=0/.test(location.search)&&!reduce;
     if(playIntro)prepareIntro();
     B.set(1,"Siap");await B.done();
+    startGuide();
     if(playIntro)startIntro();else if(location.hash)fromHash();
   }catch(err){console.error(err);B.fail("Gagal menyiapkan ruang 3D: "+(err&&err.message||err))}
 }
