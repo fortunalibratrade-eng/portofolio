@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {scene,glow} from './scene.js';
 import {V3} from './util.js';
+import {lanternGeo, metalMaterial} from './lantern.js';
 
 export const DIR=new V3(Math.SQRT1_2,0,-Math.SQRT1_2);     // dari pusat menuju gerbang
 export const INW=DIR.clone().negate();                      // dari gerbang menuju platform
@@ -73,7 +74,9 @@ export function buildBridge(stone){
   const s0=G.clone().addScaledVector(INW,6.4),s1=DIR.clone().multiplyScalar(15);
   const len=Math.hypot(s1.x-s0.x,s1.z-s0.z),seg=len/N_SEG,yaw=Math.atan2(-INW.z,INW.x);
   const qYaw=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),yaw),qPitch=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),-Math.atan((DECK_TOP0-DECK_TOP1)/len));
-  const deckG=sbox(seg*1.03,.7,4.8),railG=sbox(seg*1.03,.9,.45),capG=sbox(seg*1.03,.18,.7),pierG=sbox(1.1,3,3.6),lampG=new THREE.BoxGeometry(.32,.45,.32);
+  const deckG=sbox(seg*1.03,.7,4.8),railG=sbox(seg*1.03,.9,.45),capG=sbox(seg*1.03,.18,.7),pierG=sbox(1.1,3,3.6);
+  const LG=lanternGeo(.55),metalM=metalMaterial();
+  const LAMP_U=[1,3,5,7,9,11,13].map(k=>k/14);   // 7 pasang: simetris terhadap tengah jembatan, jarak merata, kiri dan kanan berpasangan
   const lampM=new THREE.MeshBasicMaterial({color:0xffc66b});
   const pt=(u,lift=0)=>new V3(s0.x+(s1.x-s0.x)*u,DECK_TOP0+(DECK_TOP1-DECK_TOP0)*u+lift,s0.z+(s1.z-s0.z)*u);
   const segs=[];
@@ -82,7 +85,13 @@ export function buildBridge(stone){
     const m=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,stone);o.position.set(x,y,z);g.add(o)};
     m(deckG,0,0,0);[-1,1].forEach(s=>{m(railG,0,.8,s*2.15);m(capG,0,1.33,s*2.15)});
     if(i%2===0)m(pierG,0,-1.85,0);
-    if(i%3===1)[-1,1].forEach(s=>{const l=new THREE.Mesh(lampG,lampM);l.position.set(0,1.75,s*2.15);g.add(l);const gl=glow(0xffb347,1.8,.7);gl.position.set(0,1.8,s*2.15);g.add(gl)});
+    LAMP_U.forEach(lu=>{
+      if(Math.floor(lu*N_SEG)!==i)return;const xo=(lu*N_SEG-i-.5)*seg;
+      [-1,1].forEach(s=>{
+        const m1=new THREE.Mesh(LG.metal,metalM),m2=new THREE.Mesh(LG.glass,lampM),gl=glow(0xffb347,2.2,.55);
+        m1.position.set(xo,1.42,s*2.15);m2.position.copy(m1.position);gl.position.set(xo,1.42+LG.glowY,s*2.15);g.add(m1,m2,gl);
+      });
+    });
     g.quaternion.copy(qYaw).multiply(qPitch);g.position.copy(home).setY(home.y-40);   // tersembunyi di bawah air sampai dimunculkan
     group.add(g);segs.push({g,home,u,shown:false});
   }

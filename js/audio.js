@@ -65,11 +65,11 @@ function startAmbient(){
   if(ambStarted||!ctx)return;ambStarted=true;
   const bus=ctx.createGain(),t=ctx.currentTime;bus.gain.setValueAtTime(.0001,t);bus.gain.linearRampToValueAtTime(1,t+4);bus.connect(master);
   const lfo=(f,amt,param)=>{const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=f;lg.gain.value=amt;l.connect(lg).connect(param);l.start()};
-  [[.11,420,.07],[.07,900,.035]].forEach(([lf,fc,v])=>{            // ombak
-    const s=noise(),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type="lowpass";f.frequency.value=fc;g.gain.value=v*.6;
-    lfo(lf,v*.5,g.gain);s.connect(f).connect(g).connect(bus);s.start()});
-  {const s=noise(),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type="bandpass";f.frequency.value=520;f.Q.value=.6;g.gain.value=.03;   // angin
-   lfo(.05,.02,g.gain);s.connect(f).connect(g).connect(bus);s.start()}
+  [[.095,260,.05],[.067,340,.035]].forEach(([lf,fc,v])=>{            // ombak mengalun: puncak dan jeda tenang
+    const s=noise(),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type="lowpass";f.frequency.value=fc;f.Q.value=.4;g.gain.value=v*.5;
+    lfo(lf,v*.48,g.gain);lfo(lf,fc*.45,f.frequency);s.connect(f).connect(g).connect(bus);s.start()});
+  {const s=noise(),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type="bandpass";f.frequency.value=380;f.Q.value=1.3;g.gain.value=.012;   // angin tipis
+   lfo(.045,.011,g.gain);s.connect(f).connect(g).connect(bus);s.start()}
   [[55,"sine",.05],[82.41,"triangle",.025],[110.2,"sine",.03],[164.8,"sine",.012]].forEach(([fr,ty,v],i)=>{   // dengung rendah (Am)
     const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type=ty;o.frequency.value=fr*(1+(i-1.5)*.0015);
     f.type="lowpass";f.frequency.value=520;g.gain.value=v;lfo(.04+i*.017,v*.6,g.gain);o.connect(f).connect(g).connect(bus);o.start()});
@@ -77,9 +77,11 @@ function startAmbient(){
 }
 function startFire(){
   fireWanted=true;if(fireOn||!ctx)return;fireOn=true;
-  const s=noise(),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type="lowpass";f.frequency.value=380;g.gain.value=.026;
+  const s=noise(),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type="lowpass";f.frequency.value=300;g.gain.value=.016;   // gemuruh api yang lembut
   s.connect(f).connect(g).connect(master);s.start();
-  (function pop(){setTimeout(()=>{if(on())burst("highpass",3200+Math.random()*2500,.7,.025+Math.random()*.03,.02+Math.random()*.05);pop()},70+Math.random()*320)})();
+  (function pop(){setTimeout(()=>{
+    if(on()&&Math.random()<.55){const f0=900+Math.random()*1300;burst("bandpass",f0,.9,.05+Math.random()*.06,.012+Math.random()*.02,0,f0*.55)}
+    pop()},160+Math.random()*900)})();
 }
 
 /* ---------- kontrol ---------- */
@@ -109,8 +111,8 @@ export const sfx={
   whoosh:(dur=2,vol=.08)=>swell("bandpass",250,1600,.7,dur,vol),
   fire:startFire,
   rise(){   // pulau bangkit: deru rendah, gelombang naik, percikan
-    swell("lowpass",160,640,1,6.5,.22);tone(38,82,6.2,"sine",.14,0,.4);
-    swell("bandpass",600,2400,.6,5,.10,.4);burst("bandpass",1800,.8,.5,.18,.6);burst("bandpass",1500,.8,.6,.12,1.9);
+    swell("lowpass",150,420,1,6.5,.2);tone(38,82,6.2,"sine",.14,0,.4);
+    swell("bandpass",350,1100,.8,5,.045,.4);burst("bandpass",1200,.9,.5,.12,.6);burst("bandpass",1000,.9,.6,.07,1.9);
   },
   stone(i=0){tone(120+i*6,45,.28,"sine",.18);burst("lowpass",700,.7,.09,.12);burst("highpass",2200,.5,.05,.04,.01)},
   step(){tone(95,55,.14,"sine",.07);burst("lowpass",500,.6,.05,.04)},

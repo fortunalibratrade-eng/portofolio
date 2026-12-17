@@ -3,6 +3,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
 import {PRESETS} from './data.js';
 import {scene, pmrem, hemi, sun, coreLight, GLOW, glow} from './scene.js';
 import {tick} from './audio.js';
+import {lanternGeo, metalMaterial} from './lantern.js';
 import {$, V3, coarse} from './util.js';
 
 /* ====================== LANGIT PROSEDURAL + ENV MAP ====================== */
@@ -51,19 +52,18 @@ if(!coarse){
 }
 water.rotation.x=-Math.PI/2;water.position.y=-11.3;world.add(water);
 export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeometry(17.5,17.65,72),new THREE.MeshBasicMaterial({color:0xaec6e0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=-11.25;world.add(m);return{m,ph:i/4}});
-// Lentera batu
-const stoneMat=new THREE.MeshStandardMaterial({color:0x3a4250,roughness:.85});
-const lampMat=new THREE.MeshBasicMaterial({color:0xffc66b});
+// Lentera berkerangka hitam dengan kaca hangat (gaya sama dengan lampu jembatan)
+const metalMat=metalMaterial(),lampMat=new THREE.MeshBasicMaterial({color:0xffc66b}),LG=lanternGeo(2),LS=1.4;
 export const lamps=[];
-for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.26,g=new THREE.Group();g.position.set(Math.cos(a)*14,-10,Math.sin(a)*14);
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.5,8),stoneMat);base.position.y=.25;
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,2,8),stoneMat);shaft.position.y=1.5;
-  const box=new THREE.Mesh(new THREE.BoxGeometry(.7,.75,.7),lampMat);box.position.y=2.9;
-  const roof=new THREE.Mesh(new THREE.ConeGeometry(1,.7,4),stoneMat);roof.position.y=3.6;roof.rotation.y=Math.PI/4;
-  const gl=glow(0xffb347,3.2,.75);gl.position.y=2.9;
-  g.add(base,shaft,box,roof,gl);
-  if(i%3===0){const pl=new THREE.PointLight(0xffb347,40,18,2);pl.position.y=3;g.add(pl)}
-  world.add(g);lamps.push(gl)}
+for(let i=0;i<6;i++){
+  // offset -15°: sumbu jembatan (-45°) jatuh tepat di antara dua lentera, jadi pendaratan jembatan terapit simetris
+  const a=i/6*Math.PI*2-Math.PI/12,g=new THREE.Group();
+  g.position.set(Math.cos(a)*14,-10,Math.sin(a)*14);g.scale.setScalar(LS);
+  const gl=glow(0xffb347,3.2/LS,.75);gl.position.y=LG.glowY;
+  g.add(new THREE.Mesh(LG.metal,metalMat),new THREE.Mesh(LG.glass,lampMat),gl);
+  if(i%3===0){const pl=new THREE.PointLight(0xffb347,40,18,2);pl.position.y=LG.glowY;g.add(pl)}
+  world.add(g);lamps.push(gl);
+}
 // Gunung jauh
 const mtMat=new THREE.MeshStandardMaterial({color:0x0b1220,roughness:1,flatShading:true});
 for(let i=0;i<24;i++){const a=i/24*Math.PI*2,d=150+(i%3)*25,h=30+((i*11)%26),r=32+((i*7)%18);
