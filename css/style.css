@@ -113,3 +113,12 @@ body.intro .hud,body.intro .foot{opacity:0;pointer-events:none}
 #intro-snd{position:fixed;z-index:12;right:128px;bottom:calc(14px + env(safe-area-inset-bottom));padding:6px 13px;font-size:.78rem;color:var(--dim);border:1px solid var(--line);border-radius:99px;background:rgba(10,12,17,.6);backdrop-filter:blur(8px)}
 #intro-snd:hover{color:var(--text);border-color:var(--amber)}
 @media(max-width:720px){#coach{top:116px;border-radius:18px}}
+
+/* ---- langit malam ---- */
+body.sky .foot{opacity:0;pointer-events:none}
+#sky-ui{position:fixed;z-index:14;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw;padding:8px 16px;border-radius:99px;background:rgba(10,12,17,.86);border:1px solid var(--line);backdrop-filter:blur(10px);font-size:.82rem}
+#sky-ui input{width:min(240px,38vw);accent-color:var(--amber)}
+#sky-ui button{padding:4px 12px;border:1px solid var(--line);border-radius:99px;color:var(--dim)}#sky-ui button:hover{color:var(--text);border-color:var(--amber)}
+#sky-time-l{min-width:5.5em;color:var(--amber)}
+.lbl-const{pointer-events:none!important;font:500 .72rem Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(190,208,240,.85);text-shadow:0 0 8px #000;padding:0}
+.lbl-const.aries{color:#ffd48a;font-weight:600;font-size:.8rem}

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {PRESETS} from './data.js';
-import {scene, pmrem, hemi, sun, coreLight, GLOW, glow} from './scene.js';
+import {scene, renderer, pmrem, hemi, sun, coreLight, GLOW, glow} from './scene.js';
+import {buildMountains} from './mountains.js';
+import {skyPreset} from './sky.js';
 import {tick} from './audio.js';
 import {lanternGeo, metalMaterial} from './lantern.js';
 import {LAND_DEG} from './layout.js';
@@ -9,17 +11,28 @@ import {$, V3, coarse} from './util.js';
 
 /* ====================== LANGIT PROSEDURAL + ENV MAP ====================== */
 export const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},star:{value:1},moonI:{value:1},moonDir:{value:new V3(.4,.5,-.75).normalize()}},
+  uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},moonI:{value:1},moonDir:{value:new V3(-.367,.208,-.907).normalize()}},
   vertexShader:"varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:`varying vec3 vD;uniform vec3 top,hor,low,moonDir;uniform float star,moonI;
-  float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-  void main(){vec3 d=normalize(vD);float y=d.y;
-   vec3 c=mix(hor,top,pow(clamp(y,0.,1.),.5));c=mix(c,low,smoothstep(0.,-.2,y));
-   vec3 g=floor(d*260.);float s=step(.9972,h(g))*smoothstep(.03,.35,y)*star;c+=vec3(s)*(.5+.5*h(g+3.));
-   float m=dot(d,moonDir);c+=vec3(1.,.95,.82)*smoothstep(.99935,.9997,m)*moonI+vec3(.45,.55,.8)*pow(max(m,0.),160.)*.3*moonI;
-   gl_FragColor=vec4(c,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
+  fragmentShader:`varying vec3 vD;uniform vec3 top,hor,low,moonDir;uniform float moonI;
+  float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.1;a*=.5;}return s;}
+  void main(){
+    vec3 d=normalize(vD);float y=d.y;
+    vec3 c=mix(hor,top,pow(clamp(y,0.,1.),.5));c=mix(c,low,smoothstep(0.,-.2,y));
+    vec3 md=normalize(moonDir);float ang=acos(clamp(dot(d,md),-1.,1.));
+    c+=vec3(.50,.62,.92)*(exp(-ang*ang*900.)*.50+exp(-ang*ang*70.)*.20+exp(-ang*ang*7.)*.07)*moonI;   // cahaya bulan purnama menerangi langit
+    c+=vec3(.7,.8,1.)*exp(-pow((ang-.384)*40.,2.))*.022*moonI;                                          // halo 22° yang tipis
+    float R0=.0285;
+    if(ang<R0*1.15){                                                                                    // piringan bulan: maria, kawah halus, limb darkening
+      vec3 t1=normalize(cross(vec3(0.,1.,0.),md)),t2=cross(md,t1);vec2 p=vec2(dot(d,t1),dot(d,t2))/R0;float rr=length(p);
+      float maria=smoothstep(.42,.58,fbm(p*2.4+3.7)),crat=vn(p*14.)*.09,grain=vn(p*40.)*.05;
+      vec3 sc=vec3(1.,.975,.9)*(1.-.34*maria)*(.9+crat+grain)*(.80+.2*sqrt(max(0.,1.-rr*rr)));
+      c=mix(c,sc*2.6,smoothstep(1.,.965,rr)*moonI);
+    }
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`});
 const skyMesh=new THREE.Mesh(new THREE.SphereGeometry(500,40,20),skyMat);skyMesh.renderOrder=-1;scene.add(skyMesh);
 const skyOnly=new THREE.Scene();skyOnly.add(new THREE.Mesh(new THREE.SphereGeometry(500,40,20),skyMat));
@@ -47,9 +60,9 @@ rim.rotation.x=Math.PI/2;rim.position.y=-10;world.add(rim);
 // Kolam: pantulan sungguhan di desktop, logam gelap + env map di ponsel
 let water;
 if(!coarse){
-  water=new Reflector(new THREE.CircleGeometry(180,48),{color:0x5a6a7c,textureWidth:Math.floor(innerWidth*.5),textureHeight:Math.floor(innerHeight*.5),clipBias:.003});
+  water=new Reflector(new THREE.CircleGeometry(420,48),{color:0x5a6a7c,textureWidth:Math.floor(innerWidth*.5),textureHeight:Math.floor(innerHeight*.5),clipBias:.003});
 }else{
-  water=new THREE.Mesh(new THREE.CircleGeometry(180,32),new THREE.MeshStandardMaterial({color:0x06101c,roughness:.06,metalness:.95}));
+  water=new THREE.Mesh(new THREE.CircleGeometry(420,32),new THREE.MeshStandardMaterial({color:0x06101c,roughness:.06,metalness:.95}));
 }
 water.rotation.x=-Math.PI/2;water.position.y=-11.3;world.add(water);
 export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeometry(17.5,17.65,72),new THREE.MeshBasicMaterial({color:0xaec6e0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=-11.25;world.add(m);return{m,ph:i/4}});
@@ -65,23 +78,7 @@ for(let i=0;i<6;i++){
   if(!coarse||i%2===1){const pl=new THREE.PointLight(0xffb347,coarse?34:26,17,2);pl.position.y=LG.glowY;g.add(pl)}   // semua lentera menerangi platform (separuh di ponsel)
   world.add(g);lamps.push(gl);
 }
-// Pegunungan: kerucut bergerigi dengan punggungan; gelap di kaki, kebiruan di puncak; busur belakang lebih tinggi
-const mtMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});
-function mountainGeo(r,h,seed){
-  const g=new THREE.ConeGeometry(r,h,30,18,false),p=g.attributes.position,v=new THREE.Vector3(),col=new Float32Array(p.count*3),c=new THREE.Color();
-  for(let i=0;i<p.count;i++){
-    v.fromBufferAttribute(p,i);const t=(v.y+h/2)/h,an=Math.atan2(v.z,v.x);
-    const rid=Math.abs(Math.sin(an*5+seed)*Math.cos(an*3-seed*1.3))*.55+Math.abs(Math.sin(an*11+v.y*.3+seed))*.25;
-    const k=1+(rid-.35)*.6*(1-t*.55)+Math.sin(v.y*.19+seed*2)*.09;
-    p.setXYZ(i,v.x*k,v.y+Math.sin(an*7+seed)*h*.012,v.z*k);
-    c.setHSL(.6,.2,.085+.2*t+(t>.8?.16*(t-.8)/.2:0));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
-  }
-  g.setAttribute("color",new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;
-}
-for(let i=0;i<24;i++){
-  const a=i/24*Math.PI*2,back=Math.max(0,Math.cos(a+Math.PI/2)),d=150+(i%3)*25,h=(32+((i*11)%26))*(1+back*.5),r=(34+((i*7)%20))*(1+back*.25);
-  const m=new THREE.Mesh(mountainGeo(r,h,i*1.7),mtMat);m.position.set(Math.cos(a)*d,-12+h*.42,Math.sin(a)*d);m.rotation.y=i;world.add(m);
-}
+buildMountains(world,coarse);   // medan pegunungan berpunggungan (js/mountains.js)
 // Kunang-kunang
 export const FF=80,ffBase=new Float32Array(FF*3),ffGeo=new THREE.BufferGeometry(),ffPos=new Float32Array(FF*3);
 for(let i=0;i<FF;i++){const r=3+Math.random()*17,a=Math.random()*Math.PI*2;ffBase[i*3]=Math.cos(a)*r;ffBase[i*3+1]=-9+Math.random()*13;ffBase[i*3+2]=Math.sin(a)*r}
@@ -93,7 +90,9 @@ const texLoader=new THREE.TextureLoader(),panos={};let curKey="malam",coreColor=
 export const coreMat=new THREE.MeshStandardMaterial({color:0x2a1a08,emissive:0xe8a23a,emissiveIntensity:1.6,roughness:.4});
 export function applyPreset(key,onProg){
   const p=PRESETS[key];if(!p)return Promise.resolve();curKey=key;
-  const u=skyMat.uniforms;u.top.value.set(p.top);u.hor.value.set(p.hor);u.low.value.set(p.low);u.star.value=p.star;u.moonI.value=p.moon;
+  const u=skyMat.uniforms;u.top.value.set(p.top);u.hor.value.set(p.hor);u.low.value.set(p.low);u.moonI.value=p.moon;u.moonDir.value.set(...(p.moonDir||[.4,.5,-.75])).normalize();
+  renderer.toneMappingExposure=p.exp||1.05;if(water.material.uniforms&&water.material.uniforms.color)water.material.uniforms.color.value.set(p.water||0x5a6a7c);
+  skyPreset(p,u.moonDir.value);document.dispatchEvent(new CustomEvent("zp-preset",{detail:key}));
   scene.fog.color.set(p.fog);scene.fog.density=p.fogD;
   hemi.color.set(p.hemi[0]);hemi.groundColor.set(p.hemi[1]);hemi.intensity=p.hemi[2];
   sun.color.set(p.sun[0]);sun.intensity=p.sun[1];sun.position.set(...p.sun[2]);

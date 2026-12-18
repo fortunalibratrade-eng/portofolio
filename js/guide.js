@@ -23,10 +23,12 @@ const TEXT={
   sprout:(coarse?"Ketuk":"Klik")+" inti cahaya “Zainal Parhan” untuk menumbuhkan akar. "+(coarse?"Seret satu jari untuk memutar, cubit untuk zoom.":"Seret untuk memutar, scroll untuk zoom."),
   branches:"Pilih satu cabang: who i am ?, why me ?, memories, atau projects ?",
   level:"Kubus = folder (buka untuk melihat isinya), bola = detail. Tombol Kembali ada di kanan atas.",
+  sky:"Seret untuk melihat ke sekeliling langit. Garis dan nama rasi muncul, Aries paling terang. Geser “Putar waktu” agar rasi lain terbit.",
   file:coarse?"Gunakan tombol Sebelumnya/Berikutnya di kartu. Ketuk foto untuk memperbesar.":"Tombol panah ← → berpindah item, Esc kembali. Klik foto untuk memperbesar."
 };
 function stage(){
   if(intro.active)return "intro:"+(intro.phase||"ready");
+  if(document.body.classList.contains("sky"))return "sky";
   if(state.file)return "file";
   if(!state.sprouted)return "sprout";
   if(!state.path.length)return "branches";

@@ -14,13 +14,19 @@ js/treeBuilder.js   inti cahaya + akar meruncing
 js/labels.js        label DOM yang mengikuti posisi 3D
 js/nav.js           pohon folder/file, kamera terbang, tombol kembali
 js/ui.js            kartu detail, breadcrumb, lightbox, menu kembali, hash URL
-js/audio.js         efek suara prosedural (default mati)
+js/audio.js         efek suara prosedural
 js/intro.js         timeline intro sinematik (pulau & gerbang bangkit, jembatan, runtuh)
 js/intro-assets.js  aset 3D intro: pulau karang, gerbang batu, jembatan modular
 js/debris.js        partikel reruntuhan, percikan, riak, kabut (di-pool, dibuang setelah intro)
 js/fullscreen.js    mode layar penuh
 js/gesture.js       kontrol tangan lewat kamera (opsional)
 js/util.js          helper kecil bersama
+js/mountains.js     pegunungan: medan tinggi berpunggungan dengan salju dan warna per titik
+js/sky.js           bintang nyata (RA/Dek), 12 rasi zodiak, Orion, bintang jatuh, bulan memudarkan bintang
+js/skymode.js       mode "Langit malam": menengadah, garis & nama rasi, penggeser waktu
+js/layout.js        sudut tata letak bersama (pulau, titik pendaratan jembatan)
+js/lantern.js       lentera berkerangka (platform dan jembatan)
+js/guide.js         petunjuk bertahap dan panel bantuan
 assets/backgrounds_360/   malam-360.jpg, senja-360.jpg, fajar-360.jpg (opsional)
 memories/kkl/             salinan lokal foto: <nama>-<divisi>.png, contoh zainal-humas.png
 ```
@@ -53,3 +59,8 @@ Alur: loading → tombol masuk layar penuh → pulau & gerbang bangkit dari air 
 - Lewati lewat tombol **Lewati intro** di kanan bawah.
 - Otomatis dilewati bila URL memuat `#...` (link langsung), `?intro=0`, atau sistem meminta gerakan dikurangi.
 - Posisi gerbang diatur oleh `GATE_DIST` dan `DIR` di `js/intro-assets.js`.
+
+## Langit malam
+- Bintang memakai koordinat nyata (RA/Deklinasi, magnitudo) untuk pengamat di lintang -6,4°. Aries diatur terbit di tengah pandangan awal dan dibuat paling terang.
+- Tombol **Langit malam** (hanya di suasana Malam): kamera menengadah, seret untuk melihat ke segala arah, garis dan nama rasi muncul. Penggeser **Putar waktu** memutar langit sehingga ke-12 rasi zodiak bergantian terbit.
+- Bintang jatuh muncul sesekali (sekitar tiap 14-40 detik) di arah pandangan.
