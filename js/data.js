@@ -1,5 +1,3 @@
-
-
 /* ====================== DATA — edit di sini ====================== */
 // Foto 360° opsional: taruh file di assets/backgrounds_360/ lalu isi "file" pada preset. Kosong = langit prosedural.
 export const PRESETS={
