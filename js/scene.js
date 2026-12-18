@@ -22,13 +22,14 @@ stageEl.appendChild(renderer.domElement);
 
 export const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x070c16,.0075);
 export const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1200);
-camera.position.set(0,5.5,31);
+camera.position.set(0,8.6,55);
 export const controls=new OrbitControls(camera,renderer.domElement);
 Object.assign(controls,{enableDamping:true,dampingFactor:.06,rotateSpeed:.7,minDistance:6,maxDistance:60,maxPolarAngle:Math.PI*.52,enablePan:false});
 export const pmrem=new THREE.PMREMGenerator(renderer);
 /* ====================== CAHAYA ====================== */
 export const hemi=new THREE.HemisphereLight(0xffffff,0x000000,.5);scene.add(hemi);
 export const sun=new THREE.DirectionalLight(0xffffff,1);scene.add(sun);
+export const fill=new THREE.DirectionalLight(0x6f86b3,.55);fill.position.set(-40,25,40);scene.add(fill);   // cahaya pengisi dingin dari depan-kiri agar lereng gunung terbaca
 export const coreLight=new THREE.PointLight(0xe8a23a,260,70,2);scene.add(coreLight);
 
 function glowTex(){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.25,"rgba(255,255,255,.45)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}

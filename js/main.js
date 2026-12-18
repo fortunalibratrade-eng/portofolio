@@ -2,7 +2,7 @@ import {preloadImages} from './preload.js';
 import "./gesture.js";
 import "./fullscreen.js";
 import {startGuide} from "./guide.js";
-import {intro, prepareIntro, startIntro, updateIntro} from "./intro.js";
+import {intro, prepareIntro, startIntro, settleWorld, updateIntro} from "./intro.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
 import {applyPreset, ripples, lamps, flies, FF, ffBase} from './environment.js';
@@ -97,7 +97,7 @@ async function boot(){
     B.set(.98,"Menggambar frame pertama");await paint();await paint();await paint();
     // intro sinematik: dilewati bila membuka link langsung (#...), ?intro=0, atau pengguna memilih kurangi gerakan
     const playIntro=!location.hash&&!/[?&]intro=0/.test(location.search)&&!reduce;
-    if(playIntro)prepareIntro();
+    if(playIntro)prepareIntro();else settleWorld();
     B.set(1,"Siap");await B.done();
     startGuide();
     if(playIntro)startIntro();else if(location.hash)fromHash();

@@ -9,7 +9,7 @@ import {labels,makeLabel} from './labels.js';
 import {coreLabel} from './nav.js';
 import {sfx} from './audio.js';
 import {$,V3} from './util.js';
-import {DIR,INW,G,WATER_Y,PLATEAU_Y,N_SEG,buildIsland,buildBridge} from './intro-assets.js';
+import {LAND,INW,G,WATER_Y,PLATEAU_Y,DECK_TOP0,N_SEG,buildIsland,buildBridge} from './intro-assets.js';
 import {createFX} from './debris.js';
 
 export const intro={active:false,phase:"off"};
@@ -21,15 +21,15 @@ const eoc=x=>1-Math.pow(1-clamp01(x),3);
 const eob=x=>{x=clamp01(x);return 1+2.70158*Math.pow(x-1,3)+1.70158*Math.pow(x-1,2)};
 
 const world=buildIsland(),bridge=buildBridge(world.stone),fx=createFX(world.stone);
-const CORE=new V3(0,0,0),OVER=new V3(0,5.5,31);
-const C0=new V3(-3,-2.5,21),T0=new V3(20,-5,-20),C1=new V3(14,-3,2),T1=new V3(G.x,-3.5,G.z);
-const Cb=new V3(G.x+DIR.x*10,-4.4,G.z+DIR.z*10),Via=new V3(48,-4,-18),Tb=new V3(DIR.x*15,-8.4,DIR.z*15);
-const A=new V3(DIR.x*9,-6.6,DIR.z*9),BACK=bridge.pt(.45,0);
+const CORE=new V3(0,0,0),OVER=new V3(0,8.6,55);
+const C0=new V3(-3,-2.5,21),T0=new V3(20,-5,-20),C1=new V3(20,-1,0),T1=new V3(G.x,2,G.z);
+const Cb=new V3(G.x-INW.x*19,PLATEAU_Y+7,G.z-INW.z*19),Via=new V3(52,-3,-8),Tb=new V3(LAND.x,-8.4,LAND.z);
+const A=new V3(LAND.x*.6,-6.6,LAND.z*.6),BACK=bridge.pt(.45,0);
 const BASE={light:260,emis:1.6,aura:.55};
 
 const S={phase:"off",t:0,torch:0,shake:0,dimT:.85,acc:0,bang:false,fire:false,lastSin:0,from:null,tFrom:null,c1:null,c2:null,col:[]};
 let dim=0,saved=null;
-const enterLabel=makeLabel("lbl-enter","Masuk",new V3(G.x+INW.x*1.2,PLATEAU_Y+5.4,G.z+INW.z*1.2),"#e8a23a",()=>startBridge(),{hidden:true,min:.95,max:1.3});
+const enterLabel=makeLabel("lbl-enter","Masuk",new V3(G.x+INW.x*2,PLATEAU_Y+9,G.z+INW.z*2),"#e8a23a",()=>startBridge(),{hidden:true,min:.95,max:1.3});
 const skipBtn=$("#intro-skip"),sndBtn=$("#intro-snd"),fade=$("#intro-fade");
 
 function applyDim(){
@@ -54,6 +54,8 @@ export function prepareIntro(){
   document.body.classList.add("intro");skipBtn.classList.remove("hide");sndBtn.classList.remove("hide");S.fire=false;coreLabel.target=0;
   world.setRise(0);camera.position.copy(C0);controls.target.copy(T0);controls.update();
 }
+// Jalur tanpa intro (link langsung, ?intro=0): langsung tampilkan pulau & gerbang, buang jembatan dan partikelnya
+export function settleWorld(){world.setRise(1);bridge.dispose();fx.dispose()}
 export function startIntro(){if(intro.active&&S.phase==="ready"){S.phase="rise";S.t=0}}
 
 function startBridge(){
@@ -63,9 +65,10 @@ function startBridge(){
 }
 function startCross(){
   const eye=2.3;
-  S.c2=new THREE.CatmullRomCurve3([Cb,new V3(G.x+DIR.x*3.2,-6.5,G.z+DIR.z*3.2),new V3(G.x+INW.x*.6,-6.6,G.z+INW.z*.6),
+  
+  S.c2=new THREE.CatmullRomCurve3([Cb,new V3(G.x-INW.x*5,DECK_TOP0+eye,G.z-INW.z*5),new V3(G.x+INW.x*1,DECK_TOP0+eye,G.z+INW.z*1),
     bridge.pt(0,eye),bridge.pt(.5,eye),bridge.pt(1,eye),A]);
-  S.phase="cross";S.t=0;S.lastSin=0;sfx.whoosh(8.5,.04);
+  S.phase="cross";S.t=0;S.lastSin=0;sfx.whoosh(10,.04);
 }
 function startCollapse(){
   S.phase="collapse";S.t=0;sfx.rumble(5.6,.9);
@@ -81,6 +84,7 @@ function torches(t,k){
 }
 
 export function updateIntro(dt,t){
+  world.tick(dt,t);
   if(!intro.active){torches(t,1);return}   // setelah intro: obor gerbang tetap menyala sebagai pemandangan
   fx.update(dt);S.t+=dt;
   const ph=S.phase;intro.phase=ph;
@@ -89,13 +93,13 @@ export function updateIntro(dt,t){
   else if(ph==="rise"){
     const k=S.t/7;camera.position.lerpVectors(C0,C1,eio(k));controls.target.lerpVectors(T0,T1,eio(k));
     const r=eoc((S.t-.6)/5.2);world.setRise(r);
-    if(S.t>.6&&!S.bang){S.bang=true;fx.splash(G.x,G.z,36,1.7);fx.ripple(G.x,G.z,22,3);sfx.rise()}
+    if(S.t>.6&&!S.bang){S.bang=true;fx.splash(G.x,G.z,40,1.9);fx.ripple(G.x,G.z,36,3.2);sfx.rise()}
     S.acc+=dt;
     if(S.acc>.22&&S.t<6){
-      S.acc=0;const a=Math.random()*6.28,rad=7+Math.random()*7;
-      fx.puff(new V3(G.x+Math.cos(a)*rad,WATER_Y+.6,G.z+Math.sin(a)*rad),{size:13+Math.random()*7,color:0xbccbe0,a:.16,dur:4.5,rise:.7,spread:1.3});
-      if(S.t<5.4&&Math.random()<.6)fx.ripple(G.x+(Math.random()-.5)*8,G.z+(Math.random()-.5)*8,9+Math.random()*7,2.2);
-      if(r>.05&&r<.9&&Math.random()<.5){const b=Math.random()*6.28;fx.splash(G.x+Math.cos(b)*10,G.z+Math.sin(b)*10,8,.8)}
+      S.acc=0;const a=Math.random()*6.28,rad=12+Math.random()*11;
+      fx.puff(new V3(G.x+Math.cos(a)*rad,WATER_Y+.6,G.z+Math.sin(a)*rad),{size:18+Math.random()*9,color:0xbccbe0,a:.16,dur:4.5,rise:.7,spread:1.3});
+      if(S.t<5.4&&Math.random()<.6)fx.ripple(G.x+(Math.random()-.5)*14,G.z+(Math.random()-.5)*14,14+Math.random()*10,2.4);
+      if(r>.05&&r<.9&&Math.random()<.5){const b=Math.random()*6.28;fx.splash(G.x+Math.cos(b)*18,G.z+Math.sin(b)*18,8,.8)}
     }
     S.torch=sm((S.t-4)/2.2);
     if(!S.fire&&S.torch>.05){S.fire=true;sfx.fire()}
@@ -115,11 +119,11 @@ export function updateIntro(dt,t){
     if(S.t>1.4+N_SEG*.24+.9)startCross();
   }
   else if(ph==="cross"){
-    const u=eio(S.t/8.5);camera.position.copy(S.c2.getPoint(u));camera.position.y+=Math.sin(S.t*5.2)*.035*(1-u*.5);
+    const u=eio(S.t/10);camera.position.copy(S.c2.getPoint(u));camera.position.y+=Math.sin(S.t*5.2)*.035*(1-u*.5);
     {const sn=Math.sin(S.t*5.2);if(sn<0&&S.lastSin>=0&&u>.15&&u<.9)sfx.step();S.lastSin=sn}
     const ah=S.c2.getPoint(Math.min(1,u+.06));ah.y+=.15;controls.target.copy(ah).lerp(CORE,sm((u-.7)/.3));
     if(u>.82)S.dimT=.05;
-    if(S.t>=8.5){S.phase="arrive";S.t=0;sfx.ignite()}
+    if(S.t>=10){S.phase="arrive";S.t=0;sfx.ignite()}
   }
   else if(ph==="arrive"){
     camera.position.copy(A);controls.target.copy(CORE);S.dimT=.05;

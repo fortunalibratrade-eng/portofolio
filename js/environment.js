@@ -4,6 +4,7 @@ import {PRESETS} from './data.js';
 import {scene, pmrem, hemi, sun, coreLight, GLOW, glow} from './scene.js';
 import {tick} from './audio.js';
 import {lanternGeo, metalMaterial} from './lantern.js';
+import {LAND_DEG} from './layout.js';
 import {$, V3, coarse} from './util.js';
 
 /* ====================== LANGIT PROSEDURAL + ENV MAP ====================== */
@@ -28,10 +29,10 @@ function setEnvFrom(fn){if(envRT)envRT.dispose();envRT=fn();scene.environment=en
 function stoneTex(){
   const S=512,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
   const b=document.createElement("canvas");b.width=b.height=S;const bx=b.getContext("2d");
-  x.fillStyle="#232830";x.fillRect(0,0,S,S);bx.fillStyle="#777";bx.fillRect(0,0,S,S);
+  x.fillStyle="#3a2f27";x.fillRect(0,0,S,S);bx.fillStyle="#777";bx.fillRect(0,0,S,S);
   const n=6,st=S/n;
   for(let r=0;r<n;r++)for(let q=-1;q<=n;q++){const ox=(r%2)*st*.5,px=q*st+ox,py=r*st,sh=30+((r*7+q*13)%5+5)*3;
-    x.fillStyle=`rgb(${sh},${sh+3},${sh+9})`;x.fillRect(px+3,py+3,st-6,st-6);bx.fillStyle="#bbb";bx.fillRect(px+5,py+5,st-10,st-10)}
+    x.fillStyle=`rgb(${sh+34},${sh+24},${sh+12})`;x.fillRect(px+3,py+3,st-6,st-6);bx.fillStyle="#bbb";bx.fillRect(px+5,py+5,st-10,st-10)}
   for(let i=0;i<7000;i++){const px=Math.random()*S,py=Math.random()*S,l=Math.random()>.5;x.fillStyle=l?"rgba(255,255,255,.05)":"rgba(0,0,0,.1)";x.fillRect(px,py,2,2);bx.fillStyle=l?"rgba(255,255,255,.2)":"rgba(0,0,0,.25)";bx.fillRect(px,py,2,2)}
   const m=new THREE.CanvasTexture(c),bm=new THREE.CanvasTexture(b);
   [m,bm].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);t.anisotropy=4});
@@ -56,18 +57,31 @@ export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeom
 const metalMat=metalMaterial(),lampMat=new THREE.MeshBasicMaterial({color:0xffc66b}),LG=lanternGeo(2),LS=1.4;
 export const lamps=[];
 for(let i=0;i<6;i++){
-  // offset -15°: sumbu jembatan (-45°) jatuh tepat di antara dua lentera, jadi pendaratan jembatan terapit simetris
-  const a=i/6*Math.PI*2-Math.PI/12,g=new THREE.Group();
+  // dua lentera mengapit titik pendaratan jembatan (LAND_DEG ±30°) secara simetris
+  const a=i/6*Math.PI*2+(LAND_DEG-30)*Math.PI/180,g=new THREE.Group();
   g.position.set(Math.cos(a)*14,-10,Math.sin(a)*14);g.scale.setScalar(LS);
   const gl=glow(0xffb347,3.2/LS,.75);gl.position.y=LG.glowY;
   g.add(new THREE.Mesh(LG.metal,metalMat),new THREE.Mesh(LG.glass,lampMat),gl);
-  if(i%3===0){const pl=new THREE.PointLight(0xffb347,40,18,2);pl.position.y=LG.glowY;g.add(pl)}
+  if(!coarse||i%2===1){const pl=new THREE.PointLight(0xffb347,coarse?34:26,17,2);pl.position.y=LG.glowY;g.add(pl)}   // semua lentera menerangi platform (separuh di ponsel)
   world.add(g);lamps.push(gl);
 }
-// Gunung jauh
-const mtMat=new THREE.MeshStandardMaterial({color:0x0b1220,roughness:1,flatShading:true});
-for(let i=0;i<24;i++){const a=i/24*Math.PI*2,d=150+(i%3)*25,h=30+((i*11)%26),r=32+((i*7)%18);
-  const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mtMat);m.position.set(Math.cos(a)*d,-12+h*.42,Math.sin(a)*d);m.rotation.y=i;world.add(m)}
+// Pegunungan: kerucut bergerigi dengan punggungan; gelap di kaki, kebiruan di puncak; busur belakang lebih tinggi
+const mtMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});
+function mountainGeo(r,h,seed){
+  const g=new THREE.ConeGeometry(r,h,30,18,false),p=g.attributes.position,v=new THREE.Vector3(),col=new Float32Array(p.count*3),c=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i);const t=(v.y+h/2)/h,an=Math.atan2(v.z,v.x);
+    const rid=Math.abs(Math.sin(an*5+seed)*Math.cos(an*3-seed*1.3))*.55+Math.abs(Math.sin(an*11+v.y*.3+seed))*.25;
+    const k=1+(rid-.35)*.6*(1-t*.55)+Math.sin(v.y*.19+seed*2)*.09;
+    p.setXYZ(i,v.x*k,v.y+Math.sin(an*7+seed)*h*.012,v.z*k);
+    c.setHSL(.6,.2,.085+.2*t+(t>.8?.16*(t-.8)/.2:0));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+  }
+  g.setAttribute("color",new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;
+}
+for(let i=0;i<24;i++){
+  const a=i/24*Math.PI*2,back=Math.max(0,Math.cos(a+Math.PI/2)),d=150+(i%3)*25,h=(32+((i*11)%26))*(1+back*.5),r=(34+((i*7)%20))*(1+back*.25);
+  const m=new THREE.Mesh(mountainGeo(r,h,i*1.7),mtMat);m.position.set(Math.cos(a)*d,-12+h*.42,Math.sin(a)*d);m.rotation.y=i;world.add(m);
+}
 // Kunang-kunang
 export const FF=80,ffBase=new Float32Array(FF*3),ffGeo=new THREE.BufferGeometry(),ffPos=new Float32Array(FF*3);
 for(let i=0;i<FF;i++){const r=3+Math.random()*17,a=Math.random()*Math.PI*2;ffBase[i*3]=Math.cos(a)*r;ffBase[i*3+1]=-9+Math.random()*13;ffBase[i*3+2]=Math.sin(a)*r}

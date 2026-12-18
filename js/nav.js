@@ -104,7 +104,7 @@ export const coreLabel=makeLabel("lbl-core",`${esc(DATA.core)}<small>ketuk untuk
 export function goHome(){
   sfx.back();closeDrawer();clearSubs();clearTimers();state.path=[];state.file=null;coreLabel.target=1;
   Object.values(reg).forEach(x=>{x.lab.target=state.sprouted?1:0});
-  fly(new V3(),new V3(0,5.5,state.sprouted?34:31));crumbs();setHash();
+  fly(new V3(),state.sprouted?new V3(0,5.5,34):new V3(0,8.6,55));crumbs();setHash();
 }
 export function goBack(){
   if(state.file){closeDrawer();state.file=null;fly(lvlCam.tgt,lvlCam.pos);crumbs();setHash()}
@@ -117,5 +117,5 @@ export function resetAll(){
   closeDrawer();clearSubs();clearTimers();state.path=[];state.file=null;state.sprouted=false;
   Object.values(reg).forEach(r=>{r.root.target=0;r.root.p=0;r.grp.visible=false;r.grp.scale.setScalar(.001);r.ts=.001;r.lab.target=0;r.lab.alpha=0});
   coreLabel.el.querySelector("small").style.visibility="visible";coreLabel.target=1;coreLabel.alpha=1;
-  state.fly.on=false;camera.position.set(0,5.5,31);controls.target.set(0,0,0);controls.update();crumbs();setHash();
+  state.fly.on=false;camera.position.set(0,8.6,55);controls.target.set(0,0,0);controls.update();crumbs();setHash();
 }
