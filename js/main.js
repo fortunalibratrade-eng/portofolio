@@ -3,11 +3,11 @@ import "./gesture.js";
 import "./fullscreen.js";
 import {startGuide} from "./guide.js";
 import {intro, prepareIntro, startIntro, settleWorld, updateIntro} from "./intro.js";
-import {updateSky} from "./sky.js";
-import {skyMode, updateSkyMode} from "./skymode.js";
+import {updateSky, pickSky} from "./sky.js";
+import {applyLook} from "./look.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
-import {applyPreset, ripples, lamps, flies, FF, ffBase} from './environment.js';
+import {applyPreset, updateEnv, envMix, ripples, lamps, flies, FF, ffBase} from './environment.js';
 import {seed, cage, aura, targets, roots} from './treeBuilder.js';
 import {project} from './labels.js';
 import {state, reg, subGroup, posMap, isDir, onCore, openBranch, enterFolder, goBack, resetAll} from './nav.js';
@@ -18,10 +18,10 @@ import {$} from './util.js';
 const ray=new THREE.Raycaster(),nd=new THREE.Vector2();let down={x:0,y:0};
 stageEl.addEventListener("pointerdown",e=>down={x:e.clientX,y:e.clientY});
 stageEl.addEventListener("pointerup",e=>{
-  if(intro.active||skyMode.active||skyMode.busy)return;
+  if(intro.active)return;
   if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
   nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nd,camera);
-  const h=ray.intersectObjects(targets,false)[0];if(!h)return;const u=h.object.userData;
+  const h=ray.intersectObjects(targets,false)[0];if(!h){pickSky(e.clientX,e.clientY);return}const u=h.object.userData;
   if(u.t==="core")onCore();else if(u.t==="branch")openBranch(u.id);else if(u.t==="sub")(isDir(u.node)?enterFolder(u.node,u.pos):openFile(u.node,u.pos));
 });
 addEventListener("keydown",e=>{
@@ -40,9 +40,9 @@ function frame(){
     ripples.forEach(r=>{const k=(t*.1+r.ph)%1,s=1+k*2.6;r.m.scale.set(s,s,1);r.m.material.opacity=(1-k)*.22});
     const pa=flies.geometry.attributes.position;
     for(let i=0;i<FF;i++){pa.setXYZ(i,ffBase[i*3]+Math.sin(t*.6+i)*.9,ffBase[i*3+1]+Math.cos(t*.8+i*1.3)*.6,ffBase[i*3+2]+Math.sin(t*.5+i*.8)*.9)}pa.needsUpdate=true;
-    lamps.forEach((l,i)=>l.material.opacity=.65+Math.sin(t*3+i*2)*.08+Math.sin(t*7.3+i)*.04);
+    lamps.forEach((l,i)=>l.material.opacity=(.65+Math.sin(t*3+i*2)*.08+Math.sin(t*7.3+i)*.04)*envMix.lampK);
   }
-  updateSkyMode(dt);updateSky(dt,t);updateIntro(dt,t);
+  updateEnv(dt,t);updateSky(dt,t);updateIntro(dt,t);
   for(const r of roots){
     r.p+=(r.target-r.p)*Math.min(1,dt*3.5);
     r.mesh.geometry.setDrawRange(0,Math.floor(r.total*r.p/3)*3);
@@ -58,7 +58,7 @@ function frame(){
     camera.position.lerpVectors(f.sp,f.pos,e);camera.position.y+=Math.sin(Math.PI*e)*f.arc;
     controls.target.lerpVectors(f.st,f.tgt,e);if(u>=1)f.on=false;
   }
-  controls.update();project(dt);
+  controls.update();applyLook(dt);project(dt);
   renderer.render(scene,camera);
 }
 

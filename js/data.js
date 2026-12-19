@@ -3,10 +3,18 @@
 /* ====================== DATA — edit di sini ====================== */
 // Foto 360° opsional: taruh file di assets/backgrounds_360/ lalu isi "file" pada preset. Kosong = langit prosedural.
 export const PRESETS={
-  malam:{label:"Malam",file:"malam-360.jpg",top:"#07122b",hor:"#1b2f55",low:"#0a1020",star:1,moon:1,moonDir:[-.367,.208,-.907],exp:1.2,water:0x8fa6c4,fog:"#13203a",fogD:.0058,hemi:["#8fb0e0","#0d1424",.85],sun:["#c9d9f5",2.1,[-30,42,-72]],core:"#e8a23a"},
-  senja:{label:"Senja",file:"senja-360.jpg",top:"#1b2140",hor:"#c0643c",low:"#1a1214",star:.25,moon:0,fog:"#2a1d22",fogD:.007,hemi:["#e8a276","#1a1214",.7],sun:["#ffb47a",1.8,[-40,14,-30]],core:"#ffb066"},
-  fajar:{label:"Fajar",file:"fajar-360.jpg",top:"#33496b",hor:"#b9c4cf",low:"#161b22",star:0,moon:0,fog:"#8e9aa8",fogD:.013,hemi:["#cfdcea","#1b2128",.8],sun:["#f3e3cf",1.4,[35,20,25]],core:"#f2c777"}
+  // Tiap suasana: warna langit, matahari/bulan (azimut° dari arah belakang, + ke kanan; elevasi°), awan, cahaya, kabut, kehidupan (burung, kunang-kunang, kabut air).
+  malam:{label:"Malam",file:"malam-360.jpg",top:"#07122b",hor:"#1b2f55",low:"#0a1020",fog:"#13203a",fogD:.0058,
+    moon:{az:-22,el:12,i:1},sun:{az:0,el:-14,i:0,col:"#ffd9a8"},cloud:{a:.22,lit:"#6f86b5",dark:"#0c1426"},star:1,
+    hemi:["#8fb0e0","#0d1424",.85],light:["#c9d9f5",2.1,[-30,42,-72]],exp:1.2,water:"#8fa6c4",core:"#e8a23a",lampK:1,fliesK:1,mistA:.05,birds:0},
+  senja:{label:"Senja",file:"senja-360.jpg",top:"#232866",hor:"#f2864f",low:"#2a1a24",fog:"#5b3a4a",fogD:.0072,
+    moon:{az:-30,el:-12,i:0},sun:{az:14,el:5,i:1,col:"#ffb36b"},cloud:{a:.85,lit:"#ff9a63",dark:"#4a3350"},star:.18,
+    hemi:["#f0a07a","#2a1a24",.8],light:["#ffb47a",2.4,[34,10,-66]],exp:1.1,water:"#e8b8a0",core:"#ffb066",lampK:.8,fliesK:.7,mistA:.09,birds:1},
+  fajar:{label:"Fajar",file:"fajar-360.jpg",top:"#3a5486",hor:"#f4c4aa",low:"#26303f",fog:"#a9b3c6",fogD:.011,
+    moon:{az:42,el:14,i:.32},sun:{az:-20,el:4,i:.85,col:"#ffd9a8"},cloud:{a:.75,lit:"#ffd0b8",dark:"#7d86a6"},star:0,
+    hemi:["#d6e2f2","#2c3340",.9],light:["#ffe3c2",1.9,[-36,9,-62]],exp:1.15,water:"#b9c8da",core:"#f2c777",lampK:.3,fliesK:.15,mistA:.28,birds:1}
 };
+
 export const KKL=[["R4Z8Gbqf","zainal-humas","Zainal","Humas"],["cKwp4Kb4","rifki-ketua","Rifki","Ketua"],["SD3S7V2N","ardha-sekretaris","Ardha","Sekretaris"],["3y6pZdCY","alfiah-bendahara","Alfiah","Bendahara"],["fY2qhBqX","rifki-acara","Rifki","Acara"],["BH33RG2Y","nisa-acara","Nisa","Acara"],["0RDVMNSB","risma-humas","Risma","Humas"],["Ps8gpDP1","celis-humas","Celis","Humas"],["Kcw6jQVj","rahma-pdd","Rahma","PDD"],["Wv8SfWxK","maya-pdd","Maya","PDD"],["20LFdGPq","santia-konsumsi","Santia","Konsumsi"],["B2tzCxqd","evi-konsumsi","Evi","Konsumsi"],["s9b8B4mX","delvinia-konsumsi","Delvinia","Konsumsi"],["B2H0rFB3","utia-perlengkapan","Utia","Perlengkapan"],["Jws4nHtb","deji-perlengkapan","Deji","Perlengkapan"]]
   .map(([id,f,name,role])=>({id:"kkl-"+f,imgLocal:`memories/kkl/${f}.png`,code:role,status:"KKL 2026 · "+role,title:name+" · "+role,desc:`${name} bertugas di divisi ${role} pada KKL 2026 di Kuala Secapah.`,hl:[],tags:["KKL 2026",role],img:`https://i.ibb.co.com/${id}/${f}.png`}));
 export const GH="https://fortunalibratrade-eng.github.io/";

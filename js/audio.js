@@ -120,5 +120,16 @@ export const sfx={
   splash(v=1){burst("bandpass",1700,.9,.45,.14*v);burst("highpass",4200,.6,.25,.05*v);tone(160,70,.3,"sine",.08*v)},
   rumble(dur=5,vol=.9){swell("lowpass",90,50,1,dur,vol*.5);tone(46,28,dur,"sine",vol*.35,0,.5);burst("lowpass",800,.8,.9,.2*vol,.3)},
   ignite(){[440,659.25,880,1318.5].forEach((f,i)=>tone(f,f*.995,1.7,"sine",.05,i*.12+(i>2?.1:0),.02));pad([220,277.18,329.63],3.2,.03)},
+  star(){tone(880,1320,.5,"sine",.03);tone(1320,1760,.7,"sine",.02,.06)},
   arrive(){pad([220,277.18,329.63,493.88],4.5,.04);tone(880,880,2.4,"sine",.03,.4,.05)}
 };
+
+/* ---- suara khas tiap suasana: jangkrik di malam, kicau burung di senja (jarang) dan fajar (ramai) ---- */
+let ambTimers=[],ambKind="";
+function setAmbience(kind){
+  ambKind=kind;ambTimers.forEach(clearTimeout);ambTimers=[];const k=kind;
+  const loop=(delay,fn)=>{(function next(){ambTimers.push(setTimeout(()=>{if(ambKind!==k)return;if(on())fn();next()},delay()))})()};
+  if(kind==="night")loop(()=>500+Math.random()*1100,()=>{const f=4200+Math.random()*500;for(let i=0;i<3;i++)tone(f,f*.99,.045,"sine",.005,i*.07,.004)});
+  else loop(()=>(kind==="dawn"?1400:2400)+Math.random()*3500,()=>{const n=2+Math.floor(Math.random()*4),b=2200+Math.random()*1800;for(let i=0;i<n;i++){const f=b*(1+(Math.random()-.4)*.35);tone(f,f*(1.1+Math.random()*.4),.08+Math.random()*.05,"sine",.012,i*.11,.01)}});
+}
+document.addEventListener("zp-preset",e=>setAmbience({malam:"night",senja:"dusk",fajar:"dawn"}[e.detail]||"night"));

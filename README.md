@@ -23,7 +23,8 @@ js/gesture.js       kontrol tangan lewat kamera (opsional)
 js/util.js          helper kecil bersama
 js/mountains.js     pegunungan: medan tinggi berpunggungan dengan salju dan warna per titik
 js/sky.js           bintang nyata (RA/Dek), 12 rasi zodiak, Orion, bintang jatuh, bulan memudarkan bintang
-js/skymode.js       mode "Langit malam": menengadah, garis & nama rasi, penggeser waktu
+js/look.js          menengadah ke langit lewat seret (menyatu dengan orbit) + penggeser waktu langit
+js/birds.js         kawanan burung di Senja dan Fajar
 js/layout.js        sudut tata letak bersama (pulau, titik pendaratan jembatan)
 js/lantern.js       lentera berkerangka (platform dan jembatan)
 js/guide.js         petunjuk bertahap dan panel bantuan
@@ -60,7 +61,7 @@ Alur: loading → tombol masuk layar penuh → pulau & gerbang bangkit dari air 
 - Otomatis dilewati bila URL memuat `#...` (link langsung), `?intro=0`, atau sistem meminta gerakan dikurangi.
 - Posisi gerbang diatur oleh `GATE_DIST` dan `DIR` di `js/intro-assets.js`.
 
-## Langit malam
-- Bintang memakai koordinat nyata (RA/Deklinasi, magnitudo) untuk pengamat di lintang -6,4°. Aries diatur terbit di tengah pandangan awal dan dibuat paling terang.
-- Tombol **Langit malam** (hanya di suasana Malam): kamera menengadah, seret untuk melihat ke segala arah, garis dan nama rasi muncul. Penggeser **Putar waktu** memutar langit sehingga ke-12 rasi zodiak bergantian terbit.
-- Bintang jatuh muncul sesekali (sekitar tiap 14-40 detik) di arah pandangan.
+## Langit dan suasana
+- **Menengadah:** tidak ada mode atau sudut khusus. Seret ke atas melewati horizon dan pandangan naik ke langit; seret ke bawah untuk kembali. Penggeser **Putar waktu langit** muncul otomatis saat menengadah.
+- **Rasi bintang:** bintang memakai koordinat nyata (lintang -6,4°). Nama rasi tidak ditulis; **ketuk sebuah bintang** untuk melihat nama dan garisnya. Aries paling terang dan berhalo emas.
+- **Tiga suasana** (Malam, Senja, Fajar) berganti dengan transisi halus: matahari terbit/terbenam, bulan turun/naik, awan, kabut, burung, kabut air, dan suara (jangkrik di malam, kicau burung di senja/fajar). Bintang jatuh muncul sesekali di malam hari.
