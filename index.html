@@ -39,9 +39,11 @@
   <div class="who">Zainal Parhan<span id="env-name"></span></div>
   <div class="tools">
     <div class="seg" id="presets" role="group" aria-label="Suasana"></div>
+    <div class="seg" id="sky-speed" role="group" aria-label="Kecepatan gerak bintang"><span class="seg-l">Bintang</span><button data-v="0">Jeda</button><button data-v="30">Pelan</button><button data-v="300">Sedang</button><button data-v="1800">Cepat</button></div>
     <button class="btn" id="b-snd">Suara: mati</button>
     <button class="btn" id="b-hand">Tangan: mati</button>
     <button class="btn" id="b-full">Layar penuh</button>
+    <button class="btn" id="b-quality">Kualitas</button>
     <button class="btn" id="b-help">Bantuan</button>
     <div class="backwrap"><button class="btn" id="b-back" aria-haspopup="true" aria-expanded="false" disabled>Kembali</button><div id="back-menu" class="hide" role="menu"><button id="bk-step" role="menuitem"></button><button id="bk-home" role="menuitem">Kembali ke awal (zainal parhan)</button></div></div>
   </div>
@@ -65,7 +67,7 @@
 <div id="fallback"></div>
 <button id="intro-snd" class="hide">Suara: nyala</button>
 <button id="intro-skip" class="hide">Lewati intro ›</button>
-<div id="sky-ui" class="hide"><span>Putar waktu langit</span><input type="range" id="sky-time" min="-12" max="12" step="0.1" value="0" aria-label="Putar waktu langit"><span id="sky-time-l">Aries terbit</span><button id="sky-play">Putar otomatis</button><button id="sky-reset">Aries</button></div>
+
 <div id="coach" class="hide" role="status"><span id="coach-t"></span><button id="coach-x" aria-label="Tutup petunjuk">×</button></div>
 <div id="help" class="hide" role="dialog" aria-modal="true" aria-label="Bantuan">
   <div class="help-card">
@@ -76,9 +78,10 @@
       <dt>Keyboard</dt><dd>Esc kembali satu langkah · ← → pindah item · F layar penuh · ? bantuan.</dd>
       <dt>Simpul</dt><dd>Kubus = folder berisi cabang baru. Bola = detail atau foto. Kartu proyek punya tombol untuk membuka website-nya.</dd>
       <dt>Kembali</dt><dd>Tombol Kembali memberi dua pilihan: satu langkah ke belakang, atau langsung ke awal.</dd>
-      <dt>Langit</dt><dd>Seret ke atas melewati horizon untuk menengadah. Ketuk sebuah bintang untuk melihat nama rasinya; penggeser waktu muncul untuk memutar langit.</dd>
+      <dt>Langit</dt><dd>Seret ke atas melewati horizon untuk menengadah. Ketuk sebuah bintang untuk melihat nama rasinya. Bintang bergerak otomatis; pilih kecepatannya (Jeda, Pelan, Sedang, Cepat) di kanan atas.</dd>
       <dt>Suasana</dt><dd>Malam, Senja, dan Fajar mengubah langit, matahari/bulan, awan, kabut, burung, dan suara.</dd>
       <dt>Gerakan tangan</dt><dd>Nyalakan tombol Tangan, lalu: telapak terbuka = putar dan zoom, cubit jempol-telunjuk = klik, kepalan 0,7 detik = kembali. Butuh http://localhost atau HTTPS.</dd>
+      <dt>Kualitas</dt><dd>Tombol Kualitas memilih Otomatis (sesuai perangkat, turun sendiri bila berat), Rendah, Sedang, atau Tinggi. Halaman dimuat ulang saat diganti.</dd>
       <dt>Suara</dt><dd>Tombol Suara menyalakan atau mematikan musik dan efek. Disarankan memakai headphone.</dd>
     </dl>
   </div>

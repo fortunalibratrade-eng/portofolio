@@ -3,11 +3,14 @@ import "./gesture.js";
 import "./fullscreen.js";
 import {startGuide} from "./guide.js";
 import {intro, prepareIntro, startIntro, settleWorld, updateIntro} from "./intro.js";
-import {updateSky, pickSky} from "./sky.js";
+import {updateSky, pickSky, setSkyLinear} from "./sky.js";
+import {Q, governor, choiceLabel, cycleChoice} from "./quality.js";
+import {createPost} from "./post.js";
 import {applyLook} from "./look.js";
+import {updateFish} from "./fish.js";
 import * as THREE from 'three';
 import {stageEl, labelsEl, renderer, scene, camera, controls} from './scene.js';
-import {applyPreset, updateEnv, envMix, ripples, lamps, flies, FF, ffBase} from './environment.js';
+import {applyPreset, updateEnv, envMix, degradeWater, ripples, lamps, flies, FF, ffBase} from './environment.js';
 import {seed, cage, aura, targets, roots} from './treeBuilder.js';
 import {project} from './labels.js';
 import {state, reg, subGroup, posMap, isDir, onCore, openBranch, enterFolder, goBack, resetAll} from './nav.js';
@@ -28,7 +31,16 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"){if($("#lightbox").classList.contains("open"))$("#lightbox").classList.remove("open");else goBack()}
   else if(dr.classList.contains("open")){if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)}
 });
-addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const post=createPost(renderer,scene,camera);setSkyLinear(!!post);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(post)post.resize(innerWidth,innerHeight)});
+$("#b-quality").textContent="Kualitas: "+choiceLabel;$("#b-quality").onclick=cycleChoice;
+// governor: bila FPS terus rendah (mode Otomatis), kualitas diturunkan bertahap saat berjalan
+function degrade(step){
+  if(step==="resolusi"){renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-.5));if(post)post.resize(innerWidth,innerHeight)}
+  else if(step==="bloom"&&post){post.enabled=false;setSkyLinear(false)}
+  else if(step==="air")degradeWater();
+  else if(step==="bayangan"){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}
+}
 /* ====================== LOOP ====================== */
 const clock=new THREE.Clock(),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function frame(){
@@ -42,7 +54,7 @@ function frame(){
     for(let i=0;i<FF;i++){pa.setXYZ(i,ffBase[i*3]+Math.sin(t*.6+i)*.9,ffBase[i*3+1]+Math.cos(t*.8+i*1.3)*.6,ffBase[i*3+2]+Math.sin(t*.5+i*.8)*.9)}pa.needsUpdate=true;
     lamps.forEach((l,i)=>l.material.opacity=(.65+Math.sin(t*3+i*2)*.08+Math.sin(t*7.3+i)*.04)*envMix.lampK);
   }
-  updateEnv(dt,t);updateSky(dt,t);updateIntro(dt,t);
+  updateEnv(dt,t);updateSky(dt,t);updateFish(dt,t);updateIntro(dt,t);
   for(const r of roots){
     r.p+=(r.target-r.p)*Math.min(1,dt*3.5);
     r.mesh.geometry.setDrawRange(0,Math.floor(r.total*r.p/3)*3);
@@ -59,7 +71,8 @@ function frame(){
     controls.target.lerpVectors(f.st,f.tgt,e);if(u>=1)f.on=false;
   }
   controls.update();applyLook(dt);project(dt);
-  renderer.render(scene,camera);
+  const gs=governor(dt);if(gs)degrade(gs);
+  if(post&&post.enabled)post.render(dt,t);else renderer.render(scene,camera);
 }
 
 /* ====================== MULAI ====================== */
@@ -98,7 +111,8 @@ async function boot(){
     frame();await warmUp();
     B.set(.98,"Menggambar frame pertama");await paint();await paint();await paint();
     // intro sinematik: dilewati bila membuka link langsung (#...), ?intro=0, atau pengguna memilih kurangi gerakan
-    const playIntro=!location.hash&&!/[?&]intro=0/.test(location.search)&&!reduce;
+    let skipOnce=false;try{skipOnce=sessionStorage.getItem("zp-skipintro")==="1";sessionStorage.removeItem("zp-skipintro")}catch(e){}   // setelah ganti kualitas (muat ulang), intro dilewati sekali
+    const playIntro=!location.hash&&!/[?&]intro=0/.test(location.search)&&!reduce&&!skipOnce;
     if(playIntro)prepareIntro();else settleWorld();
     B.set(1,"Siap");await B.done();
     startGuide();

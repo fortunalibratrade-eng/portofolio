@@ -24,7 +24,7 @@ const TEXT={
   sprout:(coarse?"Ketuk":"Klik")+" inti cahaya “Zainal Parhan” untuk menumbuhkan akar. "+(coarse?"Seret satu jari untuk memutar, cubit untuk zoom. Seret ke atas melewati horizon untuk melihat langit.":"Seret untuk memutar, scroll untuk zoom. Seret ke atas melewati horizon untuk melihat langit."),
   branches:"Pilih satu cabang: who i am ?, why me ?, memories, atau projects ?",
   level:"Kubus = folder (buka untuk melihat isinya), bola = detail. Tombol Kembali ada di kanan atas.",
-  sky:(coarse?"Ketuk":"Klik")+" sebuah bintang untuk melihat nama rasinya. Geser “Putar waktu” agar rasi lain terbit dan terbenam.",
+  sky:(coarse?"Ketuk":"Klik")+" sebuah bintang untuk melihat nama rasinya. Kecepatan gerak bintang bisa diatur di kanan atas.",
   file:coarse?"Gunakan tombol Sebelumnya/Berikutnya di kartu. Ketuk foto untuk memperbesar.":"Tombol panah ← → berpindah item, Esc kembali. Klik foto untuk memperbesar."
 };
 function stage(){

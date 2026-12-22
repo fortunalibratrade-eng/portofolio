@@ -122,3 +122,6 @@ body.sky .foot{opacity:0;pointer-events:none}
 #sky-time-l{min-width:5.5em;color:var(--amber)}
 .lbl-const{pointer-events:none!important;font:500 .72rem Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(190,208,240,.85);text-shadow:0 0 8px #000;padding:0}
 .lbl-const.aries{color:#ffd48a;font-weight:600;font-size:.8rem}
+
+/* ---- pilihan kecepatan bintang ---- */
+#sky-speed .seg-l{padding:5px 8px 5px 12px;font-size:.74rem;color:var(--dim)}

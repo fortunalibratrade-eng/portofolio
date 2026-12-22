@@ -33,12 +33,12 @@ function mountain(R,H,seed,seg){
   return g;
 }
 
-export function buildMountains(parent,coarse){
+export function buildMountains(parent,segBack){
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
   // [azimut° dari arah belakang (+ ke kanan), jarak, radius dasar, tinggi puncak]: busur belakang tinggi seperti pada gambar acuan
   const back=[[-76,178,88,38],[-54,196,104,50],[-31,172,80,34],[-9,190,98,54],[13,176,84,40],[35,192,102,46],[58,174,86,35],[80,186,96,42]];
   const ring=[];for(let a=100;a<=260;a+=20)ring.push([a,180+(a%40)*.5,84,24+((a*7)%12)]);
-  [...back.map(m=>[...m,coarse?60:90]),...ring.map(m=>[...m,coarse?40:48])].forEach(([az,d,R,H,seg],i)=>{
+  [...back.map(m=>[...m,segBack]),...ring.map(m=>[...m,Math.round(segBack*.55)])].forEach(([az,d,R,H,seg],i)=>{
     const m=new THREE.Mesh(mountain(R,H,i*2.3+.7,seg),mat),t=az*Math.PI/180;
     m.position.set(Math.sin(t)*d,-13.2,-Math.cos(t)*d);m.rotation.y=i*1.3;parent.add(m);
   });

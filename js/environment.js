@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import {Reflector} from 'three/addons/objects/Reflector.js';
+import {Water} from 'three/addons/objects/Water.js';
+import {waterNormals, masonry, plazaTex} from './textures.js';
+import {Q} from './quality.js';
 import {PRESETS} from './data.js';
-import {scene, renderer, pmrem, hemi, sun, coreLight, GLOW, glow} from './scene.js';
+import {scene, renderer, pmrem, hemi, sun, coreLight, GLOW, glow, shade} from './scene.js';
 import {buildMountains} from './mountains.js';
 import {setStarLevel} from './sky.js';
 import {setBirds, updateBirds} from './birds.js';
@@ -11,14 +13,14 @@ import {LAND_DEG} from './layout.js';
 import {$, V3, coarse} from './util.js';
 
 /* ====================== LANGIT PROSEDURAL + ENV MAP ====================== */
-export const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+export const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,defines:{OCT:Q.cloudOct},
   uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},moonI:{value:1},moonDir:{value:new V3(-.367,.208,-.907).normalize()},
     sunDir:{value:new V3(0,-.3,-1).normalize()},sunI:{value:0},sunCol:{value:new THREE.Color(1,.8,.6)},cloudA:{value:.3},cloudLit:{value:new THREE.Color(.8,.6,.5)},cloudDark:{value:new THREE.Color(.2,.2,.3)},uTime:{value:0}},
   vertexShader:"varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader:`varying vec3 vD;uniform vec3 top,hor,low,moonDir,sunDir,sunCol,cloudLit,cloudDark;uniform float moonI,sunI,cloudA,uTime;
   float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
-  float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.1;a*=.5;}return s;}
+  float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<OCT;i++){s+=a*vn(p);p*=2.1;a*=.5;}return s;}
   void main(){
     vec3 d=normalize(vD);float y=d.y;
     vec3 c=mix(hor,top,pow(clamp(y,0.,1.),.5));c=mix(c,low,smoothstep(0.,-.2,y));
@@ -61,32 +63,28 @@ const skyOnly=new THREE.Scene();skyOnly.add(new THREE.Mesh(new THREE.SphereGeome
 let envRT=null;
 function setEnvFrom(fn){if(envRT)envRT.dispose();envRT=fn();scene.environment=envRT.texture}
 /* ====================== LINGKUNGAN FISIK ====================== */
-function stoneTex(){
-  const S=512,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
-  const b=document.createElement("canvas");b.width=b.height=S;const bx=b.getContext("2d");
-  x.fillStyle="#3a2f27";x.fillRect(0,0,S,S);bx.fillStyle="#777";bx.fillRect(0,0,S,S);
-  const n=6,st=S/n;
-  for(let r=0;r<n;r++)for(let q=-1;q<=n;q++){const ox=(r%2)*st*.5,px=q*st+ox,py=r*st,sh=30+((r*7+q*13)%5+5)*3;
-    x.fillStyle=`rgb(${sh+34},${sh+24},${sh+12})`;x.fillRect(px+3,py+3,st-6,st-6);bx.fillStyle="#bbb";bx.fillRect(px+5,py+5,st-10,st-10)}
-  for(let i=0;i<7000;i++){const px=Math.random()*S,py=Math.random()*S,l=Math.random()>.5;x.fillStyle=l?"rgba(255,255,255,.05)":"rgba(0,0,0,.1)";x.fillRect(px,py,2,2);bx.fillStyle=l?"rgba(255,255,255,.2)":"rgba(0,0,0,.25)";bx.fillRect(px,py,2,2)}
-  const m=new THREE.CanvasTexture(c),bm=new THREE.CanvasTexture(b);
-  [m,bm].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);t.anisotropy=4});
-  m.colorSpace=THREE.SRGBColorSpace;return[m,bm];
-}
-export const world=new THREE.Group();scene.add(world);
-const [sMap,sBump]=stoneTex();
-const platform=new THREE.Mesh(new THREE.CylinderGeometry(16,17,1.4,64),new THREE.MeshStandardMaterial({map:sMap,bumpMap:sBump,bumpScale:1.4,roughness:.82,metalness:.05}));
-platform.position.y=-10.7;world.add(platform);
-const rim=new THREE.Mesh(new THREE.TorusGeometry(16.1,.3,10,80),new THREE.MeshStandardMaterial({color:0x3a414d,roughness:.7}));
-rim.rotation.x=Math.PI/2;rim.position.y=-10;world.add(rim);
+const world=new THREE.Group();scene.add(world);
+const plz=plazaTex(),wallT=masonry({seed:11,rows:3,tint:[104,96,88],moss:.9});
+const wallMat=(rx)=>{const m={};for(const k of["map","normalMap","roughnessMap"]){m[k]=wallT[k].clone();m[k].repeat.set(rx,1);m[k].needsUpdate=true}return new THREE.MeshStandardMaterial({...m,roughness:1,normalScale:new THREE.Vector2(1.3,1.3)})};
+const top=new THREE.Mesh(new THREE.CircleGeometry(16,96),new THREE.MeshStandardMaterial({map:plz.map,normalMap:plz.normalMap,roughnessMap:plz.roughnessMap,roughness:1,normalScale:new THREE.Vector2(1.2,1.2)}));
+top.rotation.x=-Math.PI/2;top.position.y=-10;
+const side=new THREE.Mesh(new THREE.CylinderGeometry(16,17,1.4,96,1,true),wallMat(10));side.position.y=-10.7;
+const platform=new THREE.Group();platform.add(top,side);world.add(platform);shade(top,false,true);shade(side);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(16.1,.3,12,120),wallMat(46));rim.rotation.x=Math.PI/2;rim.position.y=-10;world.add(rim);shade(rim);
 // Kolam: pantulan sungguhan di desktop, logam gelap + env map di ponsel
-let water;
-if(!coarse){
-  water=new Reflector(new THREE.CircleGeometry(420,48),{color:0x5a6a7c,textureWidth:Math.floor(innerWidth*.5),textureHeight:Math.floor(innerHeight*.5),clipBias:.003});
-}else{
-  water=new THREE.Mesh(new THREE.CircleGeometry(420,32),new THREE.MeshStandardMaterial({color:0x06101c,roughness:.06,metalness:.95}));
+const wNorm=waterNormals();
+let water,cheapWater=null;
+const mkCheap=()=>{const t=wNorm.clone();t.repeat.set(70,70);t.needsUpdate=true;
+  const m=new THREE.Mesh(new THREE.CircleGeometry(420,32),new THREE.MeshStandardMaterial({color:0x06101c,roughness:.08,metalness:.92,normalMap:t,normalScale:new THREE.Vector2(.5,.5)}));
+  m.rotation.x=-Math.PI/2;m.position.y=-11.3;world.add(m);return m};
+if(Q.reflect){
+  water=new Water(new THREE.CircleGeometry(420,48),{textureWidth:Math.max(64,Math.floor(innerWidth*Q.wScale)),textureHeight:Math.max(64,Math.floor(innerHeight*Q.wScale)),waterNormals:wNorm,
+    sunDirection:new V3(0,1,0),sunColor:0xffffff,waterColor:0x061424,distortionScale:3.2,fog:true,alpha:1});
+  water.material.uniforms.size.value=3.2;water.rotation.x=-Math.PI/2;water.position.y=-11.3;world.add(water);
+}else{water=cheapWater=mkCheap()}
+export function degradeWater(){   // dipanggil governor saat FPS rendah: ganti air bercermin dengan air murah
+  if(cheapWater)return;water.visible=false;cheapWater=mkCheap();water=cheapWater;
 }
-water.rotation.x=-Math.PI/2;water.position.y=-11.3;world.add(water);
 export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeometry(17.5,17.65,72),new THREE.MeshBasicMaterial({color:0xaec6e0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=-11.25;world.add(m);return{m,ph:i/4}});
 // Lentera berkerangka hitam dengan kaca hangat (gaya sama dengan lampu jembatan)
 const metalMat=metalMaterial(),lampMat=new THREE.MeshBasicMaterial({color:0xffc66b}),LG=lanternGeo(2),LS=1.4;
@@ -98,9 +96,9 @@ for(let i=0;i<6;i++){
   const gl=glow(0xffb347,3.2/LS,.75);gl.position.y=LG.glowY;
   g.add(new THREE.Mesh(LG.metal,metalMat),new THREE.Mesh(LG.glass,lampMat),gl);
   if(!coarse||i%2===1){const pl=new THREE.PointLight(0xffb347,coarse?34:26,17,2);pl.position.y=LG.glowY;g.add(pl)}   // semua lentera menerangi platform (separuh di ponsel)
-  world.add(g);lamps.push(gl);
+  shade(g);world.add(g);lamps.push(gl);
 }
-buildMountains(world,coarse);   // medan pegunungan berpunggungan (js/mountains.js)
+buildMountains(world,Q.mtn);   // medan pegunungan berpunggungan (js/mountains.js)
 // Kunang-kunang
 export const FF=80,ffBase=new Float32Array(FF*3),ffGeo=new THREE.BufferGeometry(),ffPos=new Float32Array(FF*3);
 for(let i=0;i<FF;i++){const r=3+Math.random()*17,a=Math.random()*Math.PI*2;ffBase[i*3]=Math.cos(a)*r;ffBase[i*3+1]=-9+Math.random()*13;ffBase[i*3+2]=Math.sin(a)*r}
@@ -144,14 +142,20 @@ export function updateEnv(dt,t){
   scene.fog.color.copy(S.fog);scene.fog.density=S.fogD*(panoActive?.3:1);
   hemi.color.copy(S.hemiS);hemi.groundColor.copy(S.hemiG);hemi.intensity=S.hemiI;
   sun.color.copy(S.lightC);sun.intensity=S.lightI;sun.position.copy(S.lightPos);renderer.toneMappingExposure=S.exp;
-  if(water.material.uniforms&&water.material.uniforms.color)water.material.uniforms.color.value.copy(S.water);
+  if(water.isWater){
+    const U=water.material.uniforms;U.time.value+=dt*.8;
+    tmpD.copy(u.moonDir.value).multiplyScalar(S.moonI).addScaledVector(u.sunDir.value,S.sunI);if(tmpD.lengthSq()<1e-4)tmpD.set(0,1,0);U.sunDirection.value.copy(tmpD.normalize());   // kilau mengikuti bulan/matahari yang terlihat
+    U.sunColor.value.setRGB(Math.min(1,.75*S.moonI+S.sunCol.r*S.sunI),Math.min(1,.85*S.moonI+S.sunCol.g*S.sunI),Math.min(1,S.moonI+S.sunCol.b*S.sunI));
+    U.waterColor.value.copy(S.water).multiplyScalar(.26);
+  }else if(water.material.color){water.material.color.copy(S.water).multiplyScalar(.1);if(water.material.normalMap)water.material.normalMap.offset.x+=dt*.004}
+  if(Q.shadow)sun.position.add(sun.target.position);
   coreLight.color.copy(S.core);coreMat.emissive.copy(S.core);
   envMix.lampK=S.lampK;flies.visible=S.fliesK>.03;flies.material.opacity=.85*S.fliesK;
   mistS.forEach((m,i)=>{m.a+=m.v*dt;m.sp.position.x=Math.cos(m.a)*m.r;m.sp.position.z=Math.sin(m.a)*m.r;m.sp.material.color.copy(S.fog).lerp(WHITE,.4);m.sp.material.opacity=S.mistA*(.75+.25*Math.sin(t*.25+i))});
   setStarLevel(S.star,u.moonDir.value);setBirds(S.birds);updateBirds(dt,t);
   for(let i=envTimers.length-1;i>=0;i--){envTimers[i]-=dt;if(envTimers[i]<=0){envTimers.splice(i,1);bake()}}   // pantulan lingkungan dibuat ulang di tengah dan di akhir transisi
 }
-const WHITE=new THREE.Color(1,1,1);
+const WHITE=new THREE.Color(1,1,1),tmpD=new V3();
 export function applyPreset(key,onProg){
   const p=PRESETS[key];if(!p)return Promise.resolve();curKey=key;target(p);
   const first=!started;

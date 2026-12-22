@@ -4,11 +4,10 @@ import {camera,controls,renderer} from './scene.js';
 import {intro} from './intro.js';
 import {state} from './nav.js';
 import {$} from './util.js';
-import {setSkyHours} from './sky.js';
+import {setSkySpeed} from './sky.js';
 
 export const look={u:0};                     // sudut menengadah (radian), 0 = pandangan normal
-const MAXU=82*Math.PI/180,dom=renderer.domElement,ptr=new Map(),ui=$("#sky-ui"),slider=$("#sky-time"),lab=$("#sky-time-l"),playBtn=$("#sky-play");
-let playing=false,shown=false;
+const MAXU=82*Math.PI/180,dom=renderer.domElement,ptr=new Map();
 
 // dy>0: seret ke bawah (kamera naik / pandangan turun); dy<0: seret ke atas (kamera turun sampai lantai, lalu pandangan naik)
 export function lookDrag(dy){
@@ -25,10 +24,10 @@ dom.addEventListener("pointermove",e=>{
 export function applyLook(dt){
   if(intro.active||state.fly.on)look.u+=(0-look.u)*Math.min(1,dt*(intro.active?6:3.5));   // saat berpindah tampilan, pandangan kembali normal
   if(look.u>.002){camera.rotateX(look.u);camera.updateMatrixWorld(true)}
-  const show=look.u>.14&&!intro.active;if(show!==shown){shown=show;ui.classList.toggle("hide",!show)}
-  if(playing){const v=+slider.value+dt*.4;slider.value=v>12?-12:v;onSlide()}
 }
-function onSlide(){const v=+slider.value;setSkyHours(v);lab.textContent=Math.abs(v)<.05?"Aries terbit":(v>0?"+":"−")+Math.abs(v).toFixed(1)+" jam"}
-slider.oninput=()=>{playing=false;playBtn.textContent="Putar otomatis";onSlide()};
-playBtn.onclick=()=>{playing=!playing;playBtn.textContent=playing?"Jeda":"Putar otomatis"};
-$("#sky-reset").onclick=()=>{playing=false;playBtn.textContent="Putar otomatis";slider.value=0;onSlide()};
+// kecepatan gerak bintang: otomatis, dipilih lewat HUD (disimpan); hanya tampil di suasana Malam
+const box=$("#sky-speed");let v0=30;try{v0=+(localStorage.getItem("zp-skyspeed")??30)}catch(e){}
+const setSpeed=v=>{setSkySpeed(v);box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.v===v))};
+box.querySelectorAll("button").forEach(b=>b.onclick=()=>{const v=+b.dataset.v;setSpeed(v);try{localStorage.setItem("zp-skyspeed",v)}catch(e){}});
+setSpeed(v0);
+document.addEventListener("zp-preset",e=>box.classList.toggle("hide",e.detail!=="malam"));

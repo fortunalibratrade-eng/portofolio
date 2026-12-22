@@ -2,8 +2,11 @@
    Semua prosedural (tanpa file eksternal). Tata letak mengikuti gambar acuan:
    pulau besar & tinggi di kanan-belakang (+X, -Z), jembatan pendek menurun ke tepi platform. */
 import * as THREE from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {scene,glow,GLOW} from './scene.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {scene,glow,GLOW,shade} from './scene.js';
+import {masonry,fbm} from './textures.js';
+import {Q} from './quality.js';
 import {V3} from './util.js';
 import {lanternGeo, metalMaterial} from './lantern.js';
 import {GATE_DEG, LAND_DEG} from './layout.js';
@@ -15,15 +18,6 @@ export const GATE_DIST=58,ISL_SCALE=1.7,WATER_Y=-11.3,PLATEAU_Y=-7.0,DECK_TOP0=-
 export const G=DIR.clone().multiplyScalar(GATE_DIST);
 export const INW=LAND.clone().sub(G).setY(0).normalize();   // arah jembatan (gerbang → platform); gerbang menghadap ke sini
 
-function sandTex(){
-  const S=256,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
-  x.fillStyle="#6f6150";x.fillRect(0,0,S,S);
-  const rows=4,rh=S/rows,cols=3;
-  for(let r=0;r<rows;r++){const off=(r%2)*S/6;for(let q=-1;q<=cols;q++){const sh=(Math.random()-.5)*28;
-    x.fillStyle=`rgb(${(128+sh)|0},${(112+sh)|0},${(92+sh)|0})`;x.fillRect(q*S/cols+off+2,r*rh+2,S/cols-4,rh-4)}}
-  for(let i=0;i<2600;i++){x.fillStyle=Math.random()>.5?"rgba(255,240,210,.05)":"rgba(0,0,0,.09)";x.fillRect(Math.random()*S,Math.random()*S,2,2)}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
-}
 function streakTex(){
   const c=document.createElement("canvas");c.width=64;c.height=256;const x=c.getContext("2d");
   for(let i=0;i<46;i++){
@@ -36,36 +30,45 @@ function streakTex(){
   x.fillStyle=m;x.fillRect(0,0,64,256);
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-// Box dengan UV berskala dunia, supaya susunan bata tidak melar pada balok panjang
-function sbox(w,h,d,S=2.4){
-  const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,f=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
-  for(let i=0;i<24;i++){const [a,b]=f[Math.floor(i/4)];uv.setXY(i,uv.getX(i)*a/S,uv.getY(i)*b/S)}
+// Balok bersudut membulat (kualitas Sedang/Tinggi) dengan UV berskala dunia menurut arah normal, jadi susunan batu tidak melar
+function rbox(w,h,d,S=2.4,r=.06){
+  const g=Q.round>0?new RoundedBoxGeometry(w,h,d,Q.round,Math.min(r,w*.45,h*.45,d*.45)):new THREE.BoxGeometry(w,h,d);
+  const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;
+  for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));
+    if(ax>=ay&&ax>=az)uv.setXY(i,p.getZ(i)/S,p.getY(i)/S);else if(ay>=az)uv.setXY(i,p.getX(i)/S,p.getZ(i)/S);else uv.setXY(i,p.getX(i)/S,p.getY(i)/S)}
   return g;
 }
+const sbox=(w,h,d,S=2.4)=>rbox(w,h,d,S,S<2?.03:.06);
 const nz=(x,y,z)=>Math.sin(x*1.3+Math.sin(y*1.7+z))*Math.cos(z*1.1+Math.sin(x*.9))*.5+Math.sin(y*2.1+x*.7)*Math.cos(z*1.9)*.25;
-function rockGeo(r,top,seed){
-  const g=new THREE.IcosahedronGeometry(r,5),p=g.attributes.position,v=new V3();
+function rockGeo(r,top,seed,det){
+  let g=new THREE.IcosahedronGeometry(r,det);g.deleteAttribute("normal");g.deleteAttribute("uv");g=mergeVertices(g,1e-4);   // titik bersama -> normal halus
+  const p=g.attributes.position,v=new V3(),col=new Float32Array(p.count*3),c=new THREE.Color(),moss=new THREE.Color(.11,.17,.08);
   for(let i=0;i<p.count;i++){
     v.fromBufferAttribute(p,i);
-    const n=nz(v.x*.32+seed,v.y*.32,v.z*.32+seed)+.45*nz(v.x*.9,v.y*.9+seed,v.z*.9);
-    v.multiplyScalar(1+n*.22);v.y*=.62;if(v.y>top)v.y=top+(v.y-top)*.04;
-    p.setXYZ(i,v.x,v.y,v.z);
+    const n=nz(v.x*.32+seed,v.y*.32,v.z*.32+seed)+.45*nz(v.x*.9,v.y*.9+seed,v.z*.9)+.12*nz(v.x*2.4,v.y*2.4,v.z*2.4+seed);
+    v.multiplyScalar(1+n*.22);v.y*=.62;if(v.y>top)v.y=top+(v.y-top)*.04;p.setXYZ(i,v.x,v.y,v.z);
   }
-  return g;
+  g.computeVertexNormals();
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i);const st=fbm(v.x*.18+seed,v.z*.18,seed,4),k=.78+.34*st+.12*(Math.sin(v.y*2.6+st*5)*.5+.5);   // lapisan batuan (strata)
+    c.setRGB(.30*k,.28*k,.26*k);if(top<50&&v.y>top-.35)c.lerp(moss,.55);if(v.y<1.3)c.multiplyScalar(.62);               // dataran berlumut, dasar basah
+    col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+  }
+  g.setAttribute("color",new THREE.BufferAttribute(col,3));return g;
 }
 
 export function buildIsland(){
-  const tex=sandTex(),stone=new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.7,roughness:.92,color:0xd9cdb6});
-  const rock=new THREE.MeshStandardMaterial({color:0x4a4641,roughness:1,flatShading:true});
+  const M=masonry({seed:21,rows:5,tint:[152,134,108],moss:.35}),stone=new THREE.MeshStandardMaterial({map:M.map,normalMap:M.normalMap,roughnessMap:M.roughnessMap,roughness:1,normalScale:new THREE.Vector2(1.2,1.2)});
+  const rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
   const S=ISL_SCALE,TOP=3.6,FINAL_Y=PLATEAU_Y-TOP*S,HIDDEN_Y=FINAL_Y-24,WL=(WATER_Y-FINAL_Y)/S;   // WL: tinggi garis air dalam koordinat lokal pulau
   const isl=new THREE.Group();isl.position.set(G.x,HIDDEN_Y,G.z);isl.scale.setScalar(S);scene.add(isl);
-  const rockMesh=new THREE.Mesh(rockGeo(10.5,TOP,1.7),rock);isl.add(rockMesh);
+  const rockMesh=new THREE.Mesh(rockGeo(10.5,TOP,1.7,Q.rock),rock);isl.add(rockMesh);
   [[13.5,.4,2.6,3.1],[-12,1.1,3.2,5.3],[4,15,2.3,7.7],[-6,-13,2.8,9.1],[11,-9,2.1,2.2]].forEach(([x,z,r,s])=>{
-    const b=new THREE.Mesh(rockGeo(r,99,s),rock);b.position.set(x,WL+.2,z);isl.add(b)});
+    const b=new THREE.Mesh(rockGeo(r,99,s,Math.max(6,Q.rock-8)),rock);b.position.set(x,WL+.2,z);isl.add(b)});
 
   // gerbang: pilar, lengkung dari balok-balok (voussoir), kornis, tangga, dan dua obor
   const gate=new THREE.Group();gate.position.y=TOP;gate.rotation.y=Math.atan2(INW.x,INW.z);isl.add(gate);
-  const add=(geo,x,y,z,rz=0)=>{const m=new THREE.Mesh(geo,stone);m.position.set(x,y,z);m.rotation.z=rz;gate.add(m);return m};
+  const add=(geo,x,y,z,rz=0)=>{const m=new THREE.Mesh(geo,stone);m.position.set(x,y,z);m.rotation.z=rz+(rz===0?(Math.random()-.5)*.01:0);gate.add(m);return m};   // jitter kecil: terlihat dipahat tangan
   const pillar=sbox(1.7,7.2,1.9),base=sbox(2.4,.9,2.5),cap=sbox(2.2,.7,2.3);
   [-1,1].forEach(s=>{add(pillar,s*3.4,3.6,0);add(base,s*3.4,.45,0);add(cap,s*3.4,7.5,0)});
   const vous=sbox(1,1.1,1.9),key=sbox(1.25,1.4,2.1),CY=7.85,R=3.4,NV=9;
@@ -82,6 +85,7 @@ export function buildIsland(){
     const l=new THREE.PointLight(0xff9a3c,0,40,2);l.position.set(px,3,2.2);gate.add(l);flames.push({outer,inner});lights.push(l);
   });
 
+  shade(isl);
   // air terjun kecil di tepi pulau: jalurnya mengikuti permukaan batu (diukur dengan raycast)
   isl.updateMatrixWorld(true);
   const rc=new THREE.Raycaster(),dn=new V3(0,-1,0);
@@ -163,6 +167,7 @@ export function buildBridge(stone){
     g.quaternion.copy(qYaw).multiply(qPitch);g.position.copy(home).setY(home.y-40);   // tersembunyi di bawah air sampai dimunculkan
     group.add(g);segs.push({g,home,u,shown:false});
   }
+  shade(group);
   return{group,segs,pt,s0,s1,
     dispose(){
       scene.remove(group);

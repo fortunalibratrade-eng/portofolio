@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import {scene,camera,GLOW} from './scene.js';
 import {makeLabel} from './labels.js';
-import {V3,coarse} from './util.js';
+import {V3} from './util.js';
+import {Q} from './quality.js';
 import {sfx} from './audio.js';
 
 const R=470,PHI=-6.4*Math.PI/180,D2R=Math.PI/180,H2R=Math.PI/12,SID=1.0027379;
@@ -31,14 +32,14 @@ const EXTRA=[[6.7525,-16.72,-1.46,"b"],[7.655,5.22,.38,"y"],[5.2782,46.0,.08,"y"
 const COL={o:[1,.66,.42],b:[.72,.82,1],y:[1,.93,.74],w:[.86,.92,1],g:[1,.88,.62]};
 
 // bintang
-const ST=[];const add=(ra,dec,m,c="w",ar=false)=>{ST.push({ra,dec,m,c:COL[ar?"g":c],ar});return ST.length-1};
-CONS.forEach((c,ci)=>{c.idx=c[2].map(s=>add(s[0],s[1],s[2],s[3],ci===0))});
+const ST=[];const add=(ra,dec,m,c="w",ar=false)=>{ST.push({ra,dec,m,c:COL[c],ar});return ST.length-1};
+CONS.forEach(c=>{c.idx=c[2].map(s=>add(s[0],s[1],s[2],s[3],true))});   // true = bintang zodiak (lebih besar dan terang)
 ORION.idx=ORION[2].map(s=>add(s[0],s[1],s[2],s[3]));
 EXTRA.forEach(s=>add(s[0],s[1],s[2],s[3]));
 let seed=1234;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-for(let i=0;i<(coarse?600:1100);i++)add(rnd()*24,Math.asin(2*rnd()-1)/D2R,3.5+Math.pow(rnd(),.5)*2,"w");
+for(let i=0;i<Math.round(1100*Q.stars);i++)add(rnd()*24,Math.asin(2*rnd()-1)/D2R,3.5+Math.pow(rnd(),.5)*2,"w");
 const gauss=()=>{let s=0;for(let i=0;i<6;i++)s+=rnd();return(s-3)/Math.sqrt(.5)};
-for(let i=0;i<(coarse?350:800);i++){   // pita Bima Sakti: bintang redup terkonsentrasi di bidang galaksi
+for(let i=0;i<Math.round(800*Q.stars);i++){   // pita Bima Sakti: bintang redup terkonsentrasi di bidang galaksi
   const l=rnd()*Math.PI*2,b=gauss()*7*D2R,gx=Math.cos(b)*Math.cos(l),gy=Math.cos(b)*Math.sin(l),gz=Math.sin(b);
   const x=-.0548755604*gx+.4941094279*gy-.867666149*gz,y=-.8734370902*gx-.44482963*gy-.1980763734*gz,z=-.4838350155*gx+.7469822445*gy+.4559837762*gz;
   add(((Math.atan2(y,x)/D2R+360)%360)/15,Math.asin(z)/D2R,5.2+rnd()*1.3,"w");
@@ -57,34 +58,37 @@ const t0=dir(HAMAL[0],HAMAL[1],LST0,0,new V3()),YAW=Math.atan2(t0.x,-t0.z);
 // ---- bintang (Points) ----
 const N=ST.length,pos=new Float32Array(N*3),sz=new Float32Array(N),br=new Float32Array(N),cl=new Float32Array(N*3),ph=new Float32Array(N);
 ST.forEach((s,i)=>{
-  const k=s.ar?1.3:1;
-  sz[i]=Math.min(10,Math.max(1.4,1.5+(5.6-s.m)*.95))*k;br[i]=Math.min(1.5,Math.max(.2,.28+(5.4-s.m)*.2))*(s.ar?1.35:1);
+  const k=s.ar?1.22:1;
+  sz[i]=Math.min(10,Math.max(1.4,1.5+(5.6-s.m)*.95))*k;br[i]=Math.min(1.5,Math.max(.2,.28+(5.4-s.m)*.2))*(s.ar?1.28:1);
   cl.set(s.c,i*3);ph[i]=rnd();
 });
 const sg=new THREE.BufferGeometry();
 sg.setAttribute("position",new THREE.BufferAttribute(pos,3));sg.setAttribute("aSize",new THREE.BufferAttribute(sz,1));sg.setAttribute("aBri",new THREE.BufferAttribute(br,1));
 sg.setAttribute("aCol",new THREE.BufferAttribute(cl,3));sg.setAttribute("aPh",new THREE.BufferAttribute(ph,1));
-const uni={uPx:{value:Math.min(window.devicePixelRatio||1,coarse?1.5:2)},uT:{value:0},uStar:{value:1},uMoon:{value:new V3(-.367,.208,-.907)}};
+const uni={uPx:{value:Math.min(window.devicePixelRatio||1,Q.pr)},uT:{value:0},uStar:{value:1},uMoon:{value:new V3(-.367,.208,-.907)},uLin:{value:0}};
 const stars=new THREE.Points(sg,new THREE.ShaderMaterial({uniforms:uni,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
   vertexShader:`attribute float aSize,aBri,aPh;attribute vec3 aCol;uniform float uPx,uT,uStar;uniform vec3 uMoon;varying vec3 vC;varying float vA;
   void main(){vec3 n=normalize(position);float ext=smoothstep(-.02,.16,n.y);                       // ekstingsi atmosfer dekat horizon
     float wash=1.-.92*exp(-(1.-dot(n,normalize(uMoon)))*70.);                                      // bulan purnama memudarkan bintang di sekitarnya
     float tw=1.+.18*sin(uT*(2.+aPh*3.)+aPh*40.);vA=aBri*ext*wash*tw*uStar;vC=aCol;
     gl_PointSize=aSize*uPx*(.85+.15*tw);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(vC,exp(-d*d*4.)*vA);}`}));
+  fragmentShader:`uniform float uLin;varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(mix(vC,pow(vC,vec3(2.2)),uLin),exp(-d*d*4.)*vA);}`}));
 stars.frustumCulled=false;stars.renderOrder=1;scene.add(stars);
 
 // ---- garis rasi (per rasi), halo Aries, label nama (muncul saat diketuk) ----
 const ALL=[...CONS,ORION];
 const mkLines=(pairs,color)=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(pairs.length*6),3));
   const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));m.frustumCulled=false;m.renderOrder=1;scene.add(m);return{m,pairs}};
-const lines=ALL.map((c,ci)=>mkLines(c[3].map(([a,b])=>[c.idx[a],c.idx[b]]),ci===0?0xffd48a:0x9fc0f0));
-const halos=CONS[0].idx.map(i=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffd89a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0}));
-  s.scale.setScalar(ST[i].m<2.5?30:20);scene.add(s);return{s,i}});
+const lines=ALL.map((c,ci)=>mkLines(c[3].map(([a,b])=>[c.idx[a],c.idx[b]]),0x9fc0f0));
+const halos=[];
+CONS.forEach((c,ci)=>c.idx.forEach(i=>{if(ST[i].m<3.4){
+  const col=new THREE.Color(...ST[i].c).lerp(new THREE.Color(1,.88,.65),.35);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0}));
+  sp.scale.setScalar(ST[i].m<2.2?30:ST[i].m<3?22:15);scene.add(sp);halos.push({s:sp,i,ci})}}));
 const labs=ALL.map((c,ci)=>({rec:makeLabel("lbl-const"+(ci===0?" aries":""),ci===0?"Aries · Domba Jantan":`${c[0]} · ${c[1]}`,new V3(),"#bcd0f0",()=>{},{hidden:true,far:true,min:1,max:1}),c}));
 
 // ---- keadaan ----
-let hours=0,lst=LST0,level=1,nextMeteor=7,sel=-1,selT=0,selStar=-1;
+let hours=0,lst=LST0,level=1,nextMeteor=7,sel=-1,selT=0,selStar=-1,speed=30,acc=0;
 const tmp=new V3(),cen=new V3();
 function recompute(){
   for(let i=0;i<N;i++){dir(ST[i].ra,ST[i].dec,lst,YAW,tmp).multiplyScalar(R);pos[i*3]=tmp.x;pos[i*3+1]=tmp.y;pos[i*3+2]=tmp.z}
@@ -100,6 +104,8 @@ recompute();
 
 export function setSkyHours(h){hours=h;lst=LST0+h*H2R*SID;recompute()}
 export const skyHours=()=>hours;
+export function setSkySpeed(v){speed=v}   // detik langit per detik nyata; 0 = jeda
+export function setSkyLinear(on){uni.uLin.value=on?1:0;MET.forEach(m=>{m.m.material.uniforms.uLin.value=on?1:0})}
 export function setStarLevel(l,moon){level=l;uni.uStar.value=Math.min(1,l);uni.uMoon.value.copy(moon).normalize();stars.visible=l>.02}
 
 // ketuk bintang -> nama rasi + garisnya muncul; ketuk di tempat lain -> hilang
@@ -117,11 +123,11 @@ export function pickSky(x,y){
 }
 
 // ---- bintang jatuh ----
-const MET=[0,1].map(()=>{
+const MET=[0,1].slice(0,Q.meteors).map(()=>{
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(12),3));g.setAttribute("aAlong",new THREE.BufferAttribute(new Float32Array([0,0,1,1]),1));g.setIndex([0,1,2,2,1,3]);
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,side:THREE.DoubleSide,uniforms:{uA:{value:0}},
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,side:THREE.DoubleSide,uniforms:{uA:{value:0},uLin:{value:0}},
     vertexShader:"attribute float aAlong;varying float vL;void main(){vL=aAlong;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:"varying float vL;uniform float uA;void main(){gl_FragColor=vec4(mix(vec3(1.,.97,.9),vec3(.6,.75,1.),vL),pow(1.-vL,2.2)*uA);}"}));
+    fragmentShader:"varying float vL;uniform float uA,uLin;void main(){vec3 c=mix(vec3(1.,.97,.9),vec3(.6,.75,1.),vL);gl_FragColor=vec4(mix(c,pow(c,vec3(2.2)),uLin),pow(1.-vL,2.2)*uA);}"}));
   m.frustumCulled=false;m.visible=false;m.renderOrder=2;scene.add(m);return{m,on:false,t:0,dur:1,speed:1,rad:new V3(),tan:new V3()};
 });
 const hp=new V3(),tp=new V3(),pr=new V3(),fw=new V3(),LEN=.16;
@@ -145,10 +151,11 @@ function stepMeteor(me,dt){
 
 export function updateSky(dt,t){
   uni.uT.value=t;
+  if(speed>0){hours+=dt*speed/3600;lst=LST0+hours*H2R*SID;acc+=dt;if(acc>(speed>=300?0:Q.pr<=1?.1:.05)){acc=0;recompute()}}   // langit bergerak otomatis
   const on=level>.5,k=Math.min(1,dt*3);
   if(sel>=0){selT-=dt;if(selT<=0){sel=-1;refreshLabels()}}
-  lines.forEach((g,ci)=>{const tg=on?(ci===sel?.85:(ci===0?.24:0)):0;g.m.material.opacity+=(tg-g.m.material.opacity)*k;g.m.visible=g.m.material.opacity>.01});   // Aries: garis emas tipis selalu ada; rasi lain hanya saat dipilih
-  halos.forEach(({s,i})=>{const tg=on?(.3+.1*Math.sin(t*1.6+i))*(sel===0?1.5:1):0;s.material.opacity+=(tg-s.material.opacity)*k;s.visible=s.material.opacity>.01});
+  lines.forEach((g,ci)=>{const tg=on?(ci===sel?.85:(ci<12?.16:0)):0;g.m.material.opacity+=(tg-g.m.material.opacity)*k;g.m.visible=g.m.material.opacity>.01});   // Aries: garis emas tipis selalu ada; rasi lain hanya saat dipilih
+  halos.forEach(({s,i,ci})=>{const tg=on?(.26+.08*Math.sin(t*1.6+i))*(sel===ci?1.7:1):0;s.material.opacity+=(tg-s.material.opacity)*k;s.visible=s.material.opacity>.01});
   if(on&&!document.hidden){nextMeteor-=dt;if(nextMeteor<=0){const f=MET.find(x=>!x.on);if(f)spawn(f);nextMeteor=14+Math.random()*26}}
   MET.forEach(m=>{if(m.on)stepMeteor(m,dt)});
 }

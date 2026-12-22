@@ -23,6 +23,10 @@ js/gesture.js       kontrol tangan lewat kamera (opsional)
 js/util.js          helper kecil bersama
 js/mountains.js     pegunungan: medan tinggi berpunggungan dengan salju dan warna per titik
 js/sky.js           bintang nyata (RA/Dek), 12 rasi zodiak, Orion, bintang jatuh, bulan memudarkan bintang
+js/quality.js       tingkat kualitas Rendah/Sedang/Tinggi, deteksi perangkat, dan governor FPS
+js/post.js          bloom, vignette, dan butiran film (pasca-pemrosesan)
+js/textures.js      tekstur PBR prosedural: peta normal, dinding batu, plaza, air
+js/fish.js          ikan melompat: arwana, ikan mas, koi, cupang
 js/look.js          menengadah ke langit lewat seret (menyatu dengan orbit) + penggeser waktu langit
 js/birds.js         kawanan burung di Senja dan Fajar
 js/layout.js        sudut tata letak bersama (pulau, titik pendaratan jembatan)
@@ -65,3 +69,11 @@ Alur: loading → tombol masuk layar penuh → pulau & gerbang bangkit dari air 
 - **Menengadah:** tidak ada mode atau sudut khusus. Seret ke atas melewati horizon dan pandangan naik ke langit; seret ke bawah untuk kembali. Penggeser **Putar waktu langit** muncul otomatis saat menengadah.
 - **Rasi bintang:** bintang memakai koordinat nyata (lintang -6,4°). Nama rasi tidak ditulis; **ketuk sebuah bintang** untuk melihat nama dan garisnya. Aries paling terang dan berhalo emas.
 - **Tiga suasana** (Malam, Senja, Fajar) berganti dengan transisi halus: matahari terbit/terbenam, bulan turun/naik, awan, kabut, burung, kabut air, dan suara (jangkrik di malam, kicau burung di senja/fajar). Bintang jatuh muncul sesekali di malam hari.
+
+## Kualitas dan perangkat
+Tombol **Kualitas** (kanan atas) memilih Otomatis, Rendah, Sedang, atau Tinggi; halaman dimuat ulang setelah diganti dan intro dilewati sekali.
+- **Otomatis** membaca GPU, jenis layar, RAM, dan inti CPU; bila FPS terus rendah, kualitas turun bertahap saat berjalan (resolusi, bloom, pantulan air, bayangan).
+- **Rendah:** tanpa pantulan air, bayangan, atau bloom; tekstur 256 px, gunung dan batu lebih ringan. **Sedang:** pantulan air setengah resolusi, bayangan 1024, bloom. **Tinggi:** pantulan 70%, bayangan 2048, bloom penuh, tekstur 1024, sudut balok membulat.
+
+## Realisme
+Batu memakai peta normal dan roughness sungguhan (hasil peta tinggi), plaza melingkar dari cincin batu kali, balok bersudut membulat, batu karang halus dengan lapisan dan lumut, air bernormal bergerak dengan kilau bulan/matahari, bayangan lunak, bloom, serta ikan yang sesekali melompat dari air.
