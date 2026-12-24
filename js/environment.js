@@ -80,20 +80,23 @@ const mkCheap=()=>{const t=wNorm.clone();t.repeat.set(70,70);t.needsUpdate=true;
 if(Q.reflect){
   water=new Water(new THREE.CircleGeometry(420,48),{textureWidth:Math.max(64,Math.floor(innerWidth*Q.wScale)),textureHeight:Math.max(64,Math.floor(innerHeight*Q.wScale)),waterNormals:wNorm,
     sunDirection:new V3(0,1,0),sunColor:0xffffff,waterColor:0x061424,distortionScale:3.2,fog:true,alpha:1});
+  // shader Water bawaan menambah vec3(0.1) ke warna air; di malam hari itu membuat air abu-abu seperti susu. Jadikan uniform (uBase) per suasana.
+  water.material.fragmentShader=water.material.fragmentShader.replace('uniform vec3 waterColor;','uniform vec3 waterColor;uniform float uBase;').replace('vec3( 0.1 )','vec3( uBase )');
+  water.material.uniforms.uBase={value:.004};water.material.uniforms.distortionScale.value=2.2;
   water.material.uniforms.size.value=3.2;water.rotation.x=-Math.PI/2;water.position.y=-11.3;world.add(water);
 }else{water=cheapWater=mkCheap()}
 export function degradeWater(){   // dipanggil governor saat FPS rendah: ganti air bercermin dengan air murah
   if(cheapWater)return;water.visible=false;cheapWater=mkCheap();water=cheapWater;
 }
-export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeometry(17.5,17.65,72),new THREE.MeshBasicMaterial({color:0xaec6e0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=-11.25;world.add(m);return{m,ph:i/4}});
+export const ripples=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.RingGeometry(17.5,17.56,96),new THREE.MeshBasicMaterial({color:0xaec6e0,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=-11.25;world.add(m);return{m,ph:i/4}});
 // Lentera berkerangka hitam dengan kaca hangat (gaya sama dengan lampu jembatan)
-const metalMat=metalMaterial(),lampMat=new THREE.MeshBasicMaterial({color:0xffc66b}),LG=lanternGeo(2),LS=1.4;
+const metalMat=metalMaterial(),lampMat=new THREE.MeshBasicMaterial({color:0xffc66b}),LG=lanternGeo(2),LS=1.5;
 export const lamps=[];
 for(let i=0;i<6;i++){
   // dua lentera mengapit titik pendaratan jembatan (LAND_DEG ±30°) secara simetris
   const a=i/6*Math.PI*2+(LAND_DEG-30)*Math.PI/180,g=new THREE.Group();
   g.position.set(Math.cos(a)*14,-10,Math.sin(a)*14);g.scale.setScalar(LS);
-  const gl=glow(0xffb347,3.2/LS,.75);gl.position.y=LG.glowY;
+  const gl=glow(0xffb347,2.4/LS,.5);gl.position.y=LG.glowY;
   g.add(new THREE.Mesh(LG.metal,metalMat),new THREE.Mesh(LG.glass,lampMat),gl);
   if(!coarse||i%2===1){const pl=new THREE.PointLight(0xffb347,coarse?34:26,17,2);pl.position.y=LG.glowY;g.add(pl)}   // semua lentera menerangi platform (separuh di ponsel)
   shade(g);world.add(g);lamps.push(gl);
@@ -119,7 +122,7 @@ export const coreMat=new THREE.MeshStandardMaterial({color:0x2a1a08,emissive:0xe
 // Keadaan saat ini (S) selalu mengejar target (T) lewat pendekatan eksponensial: langit, cahaya, kabut, dan benda langit berubah halus.
 // Matahari/bulan bergerak naik-turun lewat elevasinya, jadi pergantian suasana terlihat seperti matahari terbit/terbenam.
 const D2R=Math.PI/180,COLS=["top","hor","low","fog","hemiS","hemiG","lightC","sunCol","cloudL","cloudD","water","core"];
-const NUMS=["fogD","hemiI","lightI","exp","moonI","moonAz","moonEl","sunI","sunAz","sunEl","cloudA","star","lampK","fliesK","mistA","birds"];
+const NUMS=["fogD","hemiI","lightI","exp","moonI","moonAz","moonEl","sunI","sunAz","sunEl","cloudA","star","lampK","fliesK","mistA","birds","waterBase"];
 const mkState=()=>{const o={lightPos:new V3()};COLS.forEach(k=>o[k]=new THREE.Color());NUMS.forEach(k=>o[k]=0);return o};
 const S=mkState(),T=mkState();let started=false,envTimers=[];
 export const envMix={lampK:1};   // dibaca main.js untuk meredupkan lentera di siang/fajar
@@ -128,7 +131,7 @@ function target(p){
   T.top.set(p.top);T.hor.set(p.hor);T.low.set(p.low);T.fog.set(p.fog);T.fogD=p.fogD;
   T.hemiS.set(p.hemi[0]);T.hemiG.set(p.hemi[1]);T.hemiI=p.hemi[2];T.lightC.set(p.light[0]);T.lightI=p.light[1];T.lightPos.set(...p.light[2]);T.exp=p.exp;
   T.water.set(p.water);T.core.set(p.core);T.moonI=p.moon.i;T.moonAz=p.moon.az;T.moonEl=p.moon.el;T.sunI=p.sun.i;T.sunAz=p.sun.az;T.sunEl=p.sun.el;T.sunCol.set(p.sun.col);
-  T.cloudA=p.cloud.a;T.cloudL.set(p.cloud.lit);T.cloudD.set(p.cloud.dark);T.star=p.star;T.lampK=p.lampK;T.fliesK=p.fliesK;T.mistA=p.mistA;T.birds=p.birds;
+  T.cloudA=p.cloud.a;T.cloudL.set(p.cloud.lit);T.cloudD.set(p.cloud.dark);T.star=p.star;T.lampK=p.lampK;T.fliesK=p.fliesK;T.mistA=p.mistA;T.birds=p.birds;T.waterBase=p.waterBase;
 }
 const bake=()=>{if(!panoActive)setEnvFrom(()=>pmrem.fromScene(skyOnly,.04))};
 export function updateEnv(dt,t){
@@ -143,7 +146,7 @@ export function updateEnv(dt,t){
   hemi.color.copy(S.hemiS);hemi.groundColor.copy(S.hemiG);hemi.intensity=S.hemiI;
   sun.color.copy(S.lightC);sun.intensity=S.lightI;sun.position.copy(S.lightPos);renderer.toneMappingExposure=S.exp;
   if(water.isWater){
-    const U=water.material.uniforms;U.time.value+=dt*.8;
+    const U=water.material.uniforms;U.time.value+=dt*.8;U.uBase.value=S.waterBase;
     tmpD.copy(u.moonDir.value).multiplyScalar(S.moonI).addScaledVector(u.sunDir.value,S.sunI);if(tmpD.lengthSq()<1e-4)tmpD.set(0,1,0);U.sunDirection.value.copy(tmpD.normalize());   // kilau mengikuti bulan/matahari yang terlihat
     U.sunColor.value.setRGB(Math.min(1,.75*S.moonI+S.sunCol.r*S.sunI),Math.min(1,.85*S.moonI+S.sunCol.g*S.sunI),Math.min(1,S.moonI+S.sunCol.b*S.sunI));
     U.waterColor.value.copy(S.water).multiplyScalar(.26);

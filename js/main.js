@@ -49,7 +49,7 @@ function frame(){
   if(!reduce){
     seed.rotation.y+=dt*.3;cage.rotation.y-=dt*.12;cage.rotation.x+=dt*.07;
     const br=1+Math.sin(t*1.6)*.06;seed.scale.setScalar(br);aura.scale.setScalar(9*(1+Math.sin(t*1.6)*.08));
-    ripples.forEach(r=>{const k=(t*.1+r.ph)%1,s=1+k*2.6;r.m.scale.set(s,s,1);r.m.material.opacity=(1-k)*.22});
+    ripples.forEach(r=>{const k=(t*.1+r.ph)%1,s=1+k*2.6;r.m.scale.set(s,s,1);r.m.material.opacity=(1-k)*.07});
     const pa=flies.geometry.attributes.position;
     for(let i=0;i<FF;i++){pa.setXYZ(i,ffBase[i*3]+Math.sin(t*.6+i)*.9,ffBase[i*3+1]+Math.cos(t*.8+i*1.3)*.6,ffBase[i*3+2]+Math.sin(t*.5+i*.8)*.9)}pa.needsUpdate=true;
     lamps.forEach((l,i)=>l.material.opacity=(.65+Math.sin(t*3+i*2)*.08+Math.sin(t*7.3+i)*.04)*envMix.lampK);

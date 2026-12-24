@@ -58,7 +58,7 @@ function rockGeo(r,top,seed,det){
 }
 
 export function buildIsland(){
-  const M=masonry({seed:21,rows:5,tint:[152,134,108],moss:.35}),stone=new THREE.MeshStandardMaterial({map:M.map,normalMap:M.normalMap,roughnessMap:M.roughnessMap,roughness:1,normalScale:new THREE.Vector2(1.2,1.2)});
+  const M=masonry({seed:21,rows:5,tint:[150,140,124],moss:.35}),stone=new THREE.MeshStandardMaterial({map:M.map,normalMap:M.normalMap,roughnessMap:M.roughnessMap,roughness:1,normalScale:new THREE.Vector2(1.2,1.2)});
   const rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
   const S=ISL_SCALE,TOP=3.6,FINAL_Y=PLATEAU_Y-TOP*S,HIDDEN_Y=FINAL_Y-24,WL=(WATER_Y-FINAL_Y)/S;   // WL: tinggi garis air dalam koordinat lokal pulau
   const isl=new THREE.Group();isl.position.set(G.x,HIDDEN_Y,G.z);isl.scale.setScalar(S);scene.add(isl);
@@ -161,7 +161,7 @@ export function buildBridge(stone){
       if(Math.floor(lu*N_SEG)!==i)return;const xo=(lu*N_SEG-i-.5)*seg;
       [-1,1].forEach(s=>{
         put(LG.metal,metalM,xo,1.19,s*2.15);put(LG.glass,lampM,xo,1.19,s*2.15);
-        const gl=glow(0xffb347,2.2,.55);gl.position.set(xo,1.19+LG.glowY,s*2.15);g.add(gl);
+        const gl=glow(0xffb347,1.7,.42);gl.position.set(xo,1.19+LG.glowY,s*2.15);g.add(gl);
       });
     });
     g.quaternion.copy(qYaw).multiply(qPitch);g.position.copy(home).setY(home.y-40);   // tersembunyi di bawah air sampai dimunculkan
